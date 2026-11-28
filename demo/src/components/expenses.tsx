@@ -566,12 +566,9 @@ function initialAmounts(e?: Expense): Record<string, string> {
   return Object.fromEntries(e.participants.map((p, i) => [p, String(e.weights?.[i] ?? "")]))
 }
 
-/** How many faces the "Who's in" summary shows before "+N". */
-const WHO_FACES = 5
-
 /**
- * Who's in the split: a short summary (faces, and how many of the group), and a Choose button
- * that opens the full list to tick people in and out. Searchable once the group is big.
+ * Who's in the split: everyone's face to tap in or out, and an edit button
+ * that opens the full list (names, checkboxes, search in big groups) for an easier view.
  */
 function WhoIsIn({
   members,
@@ -588,53 +585,56 @@ function WhoIsIn({
   const [open, setOpen] = React.useState(false)
   const [search, setSearch] = React.useState("")
   const chosen = members.filter((m) => !excluded.has(m.uid))
-  const shown = chosen.slice(0, WHO_FACES)
   const q = search.trim().toLowerCase()
   const listed = q
     ? members.filter((m) => `${m.name} ${m.altName ?? ""}`.toLowerCase().includes(q))
     : members
-  const summary =
-    chosen.length === 0
-      ? "Nobody yet"
-      : chosen.length === members.length
-        ? `Everyone · ${members.length}`
-        : `${chosen.length} of ${members.length}`
-
   return (
     <>
-      <div className="flex items-center gap-3">
-        {shown.length > 0 && (
-          <span className="flex items-center" aria-hidden>
-            {shown.map((m, i) => (
-              <span
-                key={m.uid}
-                className={cx("rounded-full ring-2 ring-surface", i > 0 && "-ml-2")}
+      <div className="flex flex-wrap gap-2">
+        {members.map((m) => {
+          const on = !excluded.has(m.uid)
+          return (
+            // Phones: a chip with the name. Large screens: just the avatar, and the name in a
+            // small popover on hover or keyboard focus.
+            <span key={m.uid} className="group relative">
+              <button
+                type="button"
+                aria-pressed={on}
+                aria-label={m.name}
+                onClick={() => toggle(m.uid)}
+                className={cx(
+                  "flex items-center gap-1.5 rounded-full py-1 pr-3 pl-1 text-sm font-medium ring-1 transition lg:p-0.5",
+                  on
+                    ? "bg-brand text-white ring-brand"
+                    : "bg-surface text-muted ring-line lg:opacity-45 lg:grayscale",
+                )}
               >
                 <Avatar name={m.name} uid={m.uid} photo={m.photo} size="sm" />
+                <span className="lg:hidden">{m.name}</span>
+              </button>
+              <span
+                role="tooltip"
+                className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 hidden -translate-x-1/2 rounded-lg bg-ink px-2.5 py-1.5 text-xs whitespace-nowrap text-white opacity-0 shadow-lg transition-opacity group-hover:opacity-100 group-has-focus-visible:opacity-100 lg:block"
+              >
+                <span className="font-semibold">{m.name}</span>
+                {m.altName && <span className="text-white/70"> · {m.altName}</span>}
+                <span className="block text-white/70">
+                  {on ? "In the split" : "Not in the split"}
+                </span>
               </span>
-            ))}
-            {chosen.length > shown.length && (
-              <span className="-ml-2 inline-flex size-7 items-center justify-center rounded-full bg-brand-soft text-[0.65rem] font-bold text-ink ring-2 ring-surface">
-                +{chosen.length - shown.length}
-              </span>
-            )}
-          </span>
-        )}
-        <span
-          className={cx("text-sm", chosen.length === 0 ? "text-owe" : "text-muted")}
-          title={chosen.map((m) => m.name).join(", ")}
-        >
-          {summary}
-        </span>
-        <Button
+            </span>
+          )
+        })}
+        <button
           type="button"
-          variant="secondary"
-          size="sm"
-          className="ml-auto"
+          aria-label="Choose from a list"
+          title="Choose from a list"
           onClick={() => setOpen(true)}
+          className="flex size-8 items-center justify-center self-center rounded-full text-muted ring-1 ring-line hover:bg-brand-soft hover:text-ink"
         >
-          Choose
-        </Button>
+          <Pencil className="size-3.5" aria-hidden />
+        </button>
       </div>
 
       {open && (
