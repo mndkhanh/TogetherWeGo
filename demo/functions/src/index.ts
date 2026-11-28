@@ -31,6 +31,7 @@ import { logger } from "firebase-functions"
 import { z } from "zod"
 
 import { inEmulator, mailSecrets, sendReminder } from "./mail.js"
+import { deliver, notifyChange } from "./notify.js"
 import { bankByBin } from "../../src/shared/banks.js"
 import { expenseShares, formatVnd, netBalances, simplifyDebts } from "../../src/shared/money.js"
 import { autoReminderDue, manualReminderAllowed, MIN_REMINDER } from "../../src/shared/reminders.js"
@@ -338,28 +339,36 @@ async function noteChange(groupId: string, by: string | null, at: Timestamp) {
 }
 
 const onMoneyChange = (collection: string) =>
-  onDocumentWritten(`groups/{groupId}/${collection}/{docId}`, async (event) => {
-    const before = event.data?.before.data()
-    const after = event.data?.after.data()
-    // Bank transfers count once confirmed; starting or cancelling one changes nothing.
-    if (collection === "settlements") {
-      const counted = (d?: DocumentData) =>
-        d?.status === "confirmed" ? `${d.from}>${d.to}:${d.paidAmount ?? d.amount}` : null
-      if (counted(before) === counted(after)) return
-    }
-    const groupId = event.params.groupId
-    // The group itself may be gone (nothing deletes groups today, but don't recreate one).
-    if (!(await db.doc(`groups/${groupId}`).get()).exists) return
-    await Promise.all([
-      recomputeBalances(groupId),
-      noteChange(
-        groupId,
-        changedBy(before, after),
-        // The write's own commit time: exact, so two quick changes keep their order.
-        event.data?.after.updateTime ?? Timestamp.fromDate(new Date(event.time)),
-      ),
-    ])
-  })
+  onDocumentWritten(
+    // Payments email both sides when the money arrives (notify.ts).
+    { document: `groups/{groupId}/${collection}/{docId}`, secrets: mailSecrets },
+    async (event) => {
+      const before = event.data?.before.data()
+      const after = event.data?.after.data()
+      // Bank transfers count once confirmed; starting or cancelling one changes nothing.
+      if (collection === "settlements") {
+        const counted = (d?: DocumentData) =>
+          d?.status === "confirmed" ? `${d.from}>${d.to}:${d.paidAmount ?? d.amount}` : null
+        if (counted(before) === counted(after)) return
+      }
+      const groupId = event.params.groupId
+      // The group itself may be gone (nothing deletes groups today, but don't recreate one).
+      if (!(await db.doc(`groups/${groupId}`).get()).exists) return
+      await Promise.all([
+        recomputeBalances(groupId),
+        noteChange(
+          groupId,
+          changedBy(before, after),
+          // The write's own commit time: exact, so two quick changes keep their order.
+          event.data?.after.updateTime ?? Timestamp.fromDate(new Date(event.time)),
+        ),
+        // The bell and payment emails mustn't hold up or undo the recount.
+        notifyChange(collection, groupId, event.id, before, after).catch((err: unknown) =>
+          logger.error("Notifications failed", { groupId, collection, error: String(err) }),
+        ),
+      ])
+    },
+  )
 
 export const balancesOnExpense = onMoneyChange("expenses")
 export const balancesOnPayment = onMoneyChange("payments")
@@ -382,11 +391,8 @@ export const refreshBalances = onCall(async (request) => {
 })
 
 // ---------- Reminder emails ----------
-
-/** Who you're reminded by email (unless you turned it off on your profile). */
-async function emailsOff(uid: string): Promise<boolean> {
-  return (await db.doc(`notificationPrefs/${uid}`).get()).get("reminderEmails") === false
-}
+// Everyone who owes money gets them: there's no opting out. What keeps them fair is the limits
+// (real debts of 1.000 ₫ or more, once a day by hand, once a week automatically).
 
 /** Emails `debtor` that they owe `creditor` `amount` in the group. */
 async function emailReminder(
@@ -423,17 +429,28 @@ async function emailReminder(
           weights: e.weights ?? null,
         }).get(debtor) ?? 0,
     }))
+  const creditorName = String(creditorDoc.get("name") ?? "A friend")
+  const groupName = String(groupDoc.get("name") ?? "your group")
   await sendReminder({
     to: user.email,
     debtorName: String(debtorDoc.get("name") ?? "there"),
-    creditorName: String(creditorDoc.get("name") ?? "A friend"),
-    groupName: String(groupDoc.get("name") ?? "your group"),
+    creditorName,
+    groupName,
     groupId,
     creditorId: creditor,
     amount,
     recent,
     canPayByBank: account.exists,
     automatic,
+  })
+  // And on the bell, in case the email goes unread.
+  await deliver(debtor, `reminder-${groupId}-${creditor}-${Date.now()}`, {
+    kind: "reminder",
+    groupId,
+    by: automatic ? "auto" : creditor,
+    title: automatic ? `Reminder: you owe ${creditorName}` : `${creditorName} reminded you`,
+    body: `${groupName} · you owe ${formatVnd(amount)}`,
+    tab: "balances",
   })
 }
 
@@ -475,9 +492,6 @@ export const remindDebtor = onCall({ secrets: mailSecrets }, async (request) => 
       "resource-exhausted",
       "You already reminded them today. Try again tomorrow.",
     )
-  }
-  if (await emailsOff(debtor)) {
-    throw new HttpsError("failed-precondition", "They've turned off reminder emails.")
   }
 
   try {
@@ -573,7 +587,7 @@ async function runAutoReminders(now: number) {
         },
         now,
       )
-      if (!due || !(await isMember(groupId, t.from)) || (await emailsOff(t.from))) {
+      if (!due || !(await isMember(groupId, t.from))) {
         await ref.update({ amount: t.amount })
         continue
       }

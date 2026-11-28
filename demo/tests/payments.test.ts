@@ -11,6 +11,7 @@ import {
   connectFirestoreEmulator,
   doc,
   getDoc,
+  getDocs,
   getFirestore,
   deleteField,
   serverTimestamp,
@@ -22,6 +23,8 @@ import {
 } from "firebase/firestore"
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions"
 import { afterAll, beforeAll, describe, expect, it } from "vitest"
+
+import { formatVnd } from "../src/shared/money"
 
 const PROJECT = "demo-togetherwego"
 const WEBHOOK = `http://127.0.0.1:5001/${PROJECT}/asia-southeast1/sepayWebhook`
@@ -263,22 +266,18 @@ describe("reminder emails", () => {
       await rejected(setDoc(doc(binh.db, "groups", id, "reminders", "x"), { lastAt: null })),
     ).toBe("permission-denied")
 
-    // Mallory turned reminder emails off (only she can).
+    // Nobody can opt out of reminders: there's no setting to write, and a stray one is ignored.
     expect(
       await rejected(
-        setDoc(doc(an.db, "notificationPrefs", mallory.uid), {
-          reminderEmails: true,
+        setDoc(doc(mallory.db, "notificationPrefs", mallory.uid), {
+          reminderEmails: false,
           updatedAt: serverTimestamp(),
         }),
       ),
     ).toBe("permission-denied")
-    await setDoc(doc(mallory.db, "notificationPrefs", mallory.uid), {
-      reminderEmails: false,
-      updatedAt: serverTimestamp(),
+    expect(await an.call("remindDebtor", { groupId: id, debtor: mallory.uid })).toEqual({
+      amount: 100_000,
     })
-    expect(await rejected(an.call("remindDebtor", { groupId: id, debtor: mallory.uid }))).toBe(
-      "functions/failed-precondition",
-    )
   })
 
   it("aren't sent for debts under 1.000 ₫", async () => {
@@ -337,6 +336,99 @@ describe("reminder emails", () => {
     await runOn(11)
     expect(await state()).toBeUndefined()
   }, 60_000)
+})
+
+describe("notifications", () => {
+  /** Waits (up to 15 s) until `c` has notifications for which `check` holds. */
+  const has = (title: string, groupId: string) => (all: Record<string, unknown>[]) =>
+    all.some((n) => n.title === title && n.groupId === groupId)
+  type Note = Record<string, unknown>
+  async function inbox(c: Client, check: (all: Note[]) => boolean) {
+    const until = Date.now() + 15_000
+    for (;;) {
+      const snap = await getDocs(collection(c.db, "users", c.uid, "notifications"))
+      const all = snap.docs.map((d) => ({ id: d.id, ...d.data() }) as Note)
+      if (check(all)) return all
+      if (Date.now() > until) throw new Error(`inbox never matched: ${JSON.stringify(all)}`)
+      await new Promise((r) => setTimeout(r, 300))
+    }
+  }
+
+  it("tell the people an expense or payment concerns, never who did it", async () => {
+    const id = `g7-${stamp}`
+    await makeGroup(id, "PAYTESTG", an, [binh])
+
+    // Bình adds dinner with An: An hears about it, with An's share; Bình doesn't.
+    const dinner = await addDoc(collection(binh.db, "groups", id, "expenses"), {
+      description: "Bún chả",
+      amount: 120_000,
+      paidBy: binh.uid,
+      participants: [an.uid, binh.uid],
+      spentOn: "2026-11-28",
+      createdBy: binh.uid,
+      createdAt: serverTimestamp(),
+    })
+    let mine = await inbox(an, has("Member added Bún chả", id))
+    const added = mine.find((n) => n.title === "Member added Bún chả" && n.groupId === id)!
+    expect(added).toMatchObject({
+      kind: "expense-added",
+      groupId: id,
+      body: `Trip · your share ${formatVnd(60_000)}`,
+      tab: "expenses",
+      readAt: null,
+    })
+
+    // Deleting it is news to An too.
+    await updateDoc(dinner, { deletedAt: serverTimestamp(), deletedBy: binh.uid })
+    await inbox(an, has("Member deleted Bún chả", id))
+
+    // An records Bình's cash payment: Bình is told (and emailed), An isn't.
+    await addDoc(collection(an.db, "groups", id, "payments"), {
+      from: binh.uid,
+      to: an.uid,
+      amount: 50_000,
+      note: "",
+      createdBy: an.uid,
+      createdAt: serverTimestamp(),
+    })
+    const theirs = await inbox(binh, has("Owner recorded your cash payment", id))
+    // Bình did the adding and deleting: nothing about that for Bình.
+    expect(theirs.some((n) => n.groupId === id && String(n.title).startsWith("Member"))).toBe(false)
+    mine = await inbox(an, () => true)
+    expect(mine.some((n) => n.groupId === id && String(n.title).includes("cash payment"))).toBe(
+      false,
+    )
+
+    // Only An reads An's, and the only change is marking one read, once.
+    const ref = doc(an.db, "users", an.uid, "notifications", String(added.id))
+    expect(
+      await rejected(getDoc(doc(binh.db, "users", an.uid, "notifications", String(added.id)))),
+    ).toBe("permission-denied")
+    expect(await rejected(updateDoc(ref, { title: "Hacked" }))).toBe("permission-denied")
+    expect(await rejected(updateDoc(ref, { readAt: Timestamp.fromMillis(0) }))).toBe(
+      "permission-denied",
+    )
+    await updateDoc(ref, { readAt: serverTimestamp() })
+    expect(await rejected(updateDoc(ref, { readAt: serverTimestamp() }))).toBe("permission-denied")
+    expect(
+      await rejected(
+        setDoc(doc(binh.db, "users", an.uid, "notifications", "fake"), { title: "x" }),
+      ),
+    ).toBe("permission-denied")
+  }, 60_000)
+
+  it("put reminders on the bell too", async () => {
+    const id = `g8-${stamp}`
+    await makeGroup(id, "PAYTESTH", an, [binh])
+    await addExpense(an, id, 200_000, [an.uid, binh.uid])
+    await an.call("remindDebtor", { groupId: id, debtor: binh.uid })
+    const theirs = await inbox(binh, has("Owner reminded you", id))
+    expect(theirs.find((n) => n.title === "Owner reminded you" && n.groupId === id)).toMatchObject({
+      kind: "reminder",
+      body: `Trip · you owe ${formatVnd(100_000)}`,
+      tab: "balances",
+    })
+  }, 30_000)
 })
 
 describe("bank accounts", () => {

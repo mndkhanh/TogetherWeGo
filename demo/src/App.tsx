@@ -2,6 +2,7 @@ import { History, House, Landmark, LogOut, UserRound, type LucideIcon } from "lu
 import * as React from "react"
 import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } from "react-router"
 
+import { NotificationBell } from "@/components/notification-bell"
 import { StoolMark } from "@/components/stool"
 import { Avatar, cx, Loading } from "@/components/ui"
 import { AuthProvider, signOut, useAuth, useUser } from "@/lib/auth"
@@ -12,8 +13,10 @@ import { useSepayPrompt } from "@/pages/sepay-prompt-state"
  * Every page is its own download, fetched the first time it's opened and then kept by the
  * browser (files under /assets are cached for a year; see firebase.json).
  */
-const page = <K extends string>(load: () => Promise<Record<K, React.ComponentType<never>>>, name: K) =>
-  React.lazy(async () => ({ default: (await load())[name] as React.ComponentType }))
+const page = <K extends string>(
+  load: () => Promise<Record<K, React.ComponentType<never>>>,
+  name: K,
+) => React.lazy(async () => ({ default: (await load())[name] as React.ComponentType }))
 
 const ActivityPage = page(() => import("@/pages/activity"), "ActivityPage")
 const GroupPage = page(() => import("@/pages/group"), "GroupPage")
@@ -24,7 +27,9 @@ const PaymentSettingsPage = page(() => import("@/pages/payment-settings"), "Paym
 const ProfilePage = page(() => import("@/pages/profile"), "ProfilePage")
 const ProfileSetup = page(() => import("@/pages/profile"), "ProfileSetup")
 const SepayGuidePage = page(() => import("@/pages/sepay-guide"), "SepayGuidePage")
-const SepayPrompt = React.lazy(async () => ({ default: (await import("@/pages/sepay-prompt")).SepayPrompt }))
+const SepayPrompt = React.lazy(async () => ({
+  default: (await import("@/pages/sepay-prompt")).SepayPrompt,
+}))
 const SignInPage = page(() => import("@/pages/sign-in"), "SignInPage")
 
 export function App() {
@@ -83,21 +88,23 @@ function Shell() {
         <div className="mx-auto flex h-14 max-w-3xl lg:max-w-5xl xl:max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link to="/" className="flex items-center gap-2 text-lg font-extrabold tracking-tight">
             <StoolMark className="h-5 w-auto text-stool" />
-            TogetherWeGo
+            {/* On the narrowest phones the name doesn't fit beside the icons: just the mark. */}
+            <span className="max-[409px]:sr-only">TogetherWeGo</span>
           </Link>
           <nav aria-label="Main" className="flex items-center gap-1 text-sm sm:gap-2">
             {!settingUp && !askingSepay && (
               <>
-            <NavItem to="/" icon={House} label="Home" match={["/", "/g/", "/j/", "/join/"]} />
-            <NavItem to="/activity" icon={History} label="Activity" match={["/activity"]} />
-            <NavItem
-              to="/settings/payments"
-              icon={Landmark}
-              label="Getting paid"
-              match={["/settings/payments", "/help/"]}
-            />
+                <NavItem to="/" icon={House} label="Home" match={["/", "/g/", "/j/", "/join/"]} />
+                <NavItem to="/activity" icon={History} label="Activity" match={["/activity"]} />
+                <NavItem
+                  to="/settings/payments"
+                  icon={Landmark}
+                  label="Getting paid"
+                  match={["/settings/payments", "/help/"]}
+                />
               </>
             )}
+            {!settingUp && !askingSepay && <NotificationBell />}
             <AccountMenu settingUp={settingUp} />
           </nav>
         </div>
@@ -166,7 +173,9 @@ function AccountMenu({ settingUp }: { settingUp: boolean }) {
         onClick={() => setOpen(!open)}
         className={cx(
           "flex rounded-full ring-2 transition-shadow",
-          open || pathname.startsWith("/settings/profile") ? "ring-brand" : "ring-transparent hover:ring-brand/40",
+          open || pathname.startsWith("/settings/profile")
+            ? "ring-brand"
+            : "ring-transparent hover:ring-brand/40",
         )}
       >
         <Avatar name={me.name} uid={user.uid} photo={me.photo} />

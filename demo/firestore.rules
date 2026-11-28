@@ -5,6 +5,7 @@ rules_version = '2';
 //   groups/{groupId}                        name, ownerId, inviteCode, inviteExpiresAt, memberIds, createdAt
 //   invites/{code}                          groupId, expiresAt: the short code in a join link, /j/CODE
 //   users/{uid}                             name, altName?, photo: your profile (only you read it)
+//     notifications/{id}                    kind, groupId, by, title, body, tab, createdAt, readAt (the bell)
 //     members/{uid}                         uid, name, altName?, photo?, role, code, joinedAt
 //     expenses/{expenseId}                  description, amount, paidBy, participants, spentOn, createdBy, createdAt,
 //                                           and optionally split + weights (uneven), photos (file names in Storage), reference,
@@ -19,7 +20,6 @@ rules_version = '2';
 //     reminders/{debtor}_{creditor}         reminder emails sent about a debt (functions only)
 //     autoReminders/{uid}                   on: weekly reminder emails to whoever owes you here
 //   paymentAccounts/{uid}                   your bank account and SePay key hash
-//   notificationPrefs/{uid}                 reminderEmails: false to get no reminder emails
 //   paymentCodes/{code}, sepayTransfers/…   server only
 //
 // Bank-transfer payments (settlements), bank accounts and SePay are written by Cloud Functions
@@ -198,16 +198,17 @@ service cloud.firestore {
         && photoOk(request.resource.data)
         && request.resource.data.updatedAt == request.time;
       allow delete: if false;
-    }
 
-    // Only you choose whether you get reminder emails.
-    match /notificationPrefs/{ownerId} {
-      allow read: if signedIn() && ownerId == uid();
-      allow create, update: if signedIn() && ownerId == uid()
-        && request.resource.data.keys().hasOnly(['reminderEmails', 'updatedAt'])
-        && request.resource.data.reminderEmails is bool
-        && request.resource.data.updatedAt == request.time;
-      allow delete: if false;
+      // Your notifications (the bell), written by the functions (functions/src/notify.ts). You
+      // read them, and mark them read; nothing else changes.
+      match /notifications/{notificationId} {
+        allow read: if signedIn() && userId == uid();
+        allow update: if signedIn() && userId == uid()
+          && resource.data.readAt == null
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readAt'])
+          && request.resource.data.readAt == request.time;
+        allow create, delete: if false;
+      }
     }
 
     match /paymentAccounts/{ownerId} {

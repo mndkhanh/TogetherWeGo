@@ -1,6 +1,6 @@
 import { ArrowRight, Check, CircleCheck, Circle, Link2, RefreshCw, X } from "lucide-react"
 import * as React from "react"
-import { Link, useParams, useSearchParams } from "react-router"
+import { Link, useLocation, useParams, useSearchParams } from "react-router"
 
 import { useConfirm } from "@/components/confirm"
 import { BalancesTab, Updating } from "@/components/balances"
@@ -43,9 +43,16 @@ export function GroupPage() {
   const members = useMembers(groupId)
   const balances = useBalances(groupId)
   const newSince = useLastVisit(user.uid, groupId)
-  // A reminder email's link (?pay=…) opens where you pay.
+  // Links from emails and notifications say which tab: ?tab=balances (or ?pay=… from a
+  // reminder). Followed on every visit, even when you're already on this group.
   const [params] = useSearchParams()
-  const [tab, setTab] = React.useState<TabId>(params.has("pay") ? "balances" : "expenses")
+  const { key } = useLocation()
+  const asked = params.get("tab") ?? (params.has("pay") ? "balances" : null)
+  const askedTab = TABS.find((t) => t.id === asked)?.id
+  const [tab, setTab] = React.useState<TabId>(askedTab ?? "expenses")
+  React.useEffect(() => {
+    if (askedTab) setTab(askedTab)
+  }, [askedTab, key])
 
   if (group.error || group.data === null) {
     return (

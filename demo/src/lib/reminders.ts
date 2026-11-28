@@ -61,20 +61,3 @@ export function setAutoReminders(groupId: string, uid: string, on: boolean) {
     updatedAt: serverTimestamp(),
   })
 }
-
-/** Whether you get reminder emails at all (yes unless you turned them off). */
-export function useReminderEmails(uid: string): Live<boolean> {
-  const live = useLive(
-    `notification-prefs:${uid}`,
-    () => doc(db, "notificationPrefs", uid),
-    (_id, d) => d.reminderEmails !== false,
-  )
-  return { data: live.data ? (live.data[0] ?? true) : undefined, error: live.error }
-}
-
-export function setReminderEmails(uid: string, on: boolean) {
-  return setDoc(doc(db, "notificationPrefs", uid), {
-    reminderEmails: on,
-    updatedAt: serverTimestamp(),
-  })
-}
