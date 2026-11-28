@@ -155,7 +155,8 @@ export function useSettlement(groupId: string, id: string | null): Live<Settleme
   return useSnapshot(id ? `settlement:${groupId}:${id}` : null, (set) =>
     onSnapshot(
       doc(db, "groups", groupId, "settlements", id!),
-      (snap) => set({ data: snap.exists() ? toSettlement(snap.id, snap.data()) : null, error: null }),
+      (snap) =>
+        set({ data: snap.exists() ? toSettlement(snap.id, snap.data()) : null, error: null }),
       (error) => set({ data: undefined, error }),
     ),
   )
@@ -274,6 +275,8 @@ export function callErrorMessage(error: unknown): string {
       "functions/invalid-argument",
       "functions/failed-precondition",
       "functions/permission-denied",
+      "functions/resource-exhausted",
+      "functions/unavailable",
     ].includes(e.code) &&
     e.message
   ) {

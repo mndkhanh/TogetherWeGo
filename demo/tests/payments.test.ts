@@ -223,6 +223,122 @@ describe("running balances", () => {
   }, 90_000)
 })
 
+describe("reminder emails", () => {
+  const DAY = 24 * 3600_000
+  const sentAbout = async (c: Client, id: string, debtor: string, creditor: string) =>
+    (await getDoc(doc(c.db, "groups", id, "reminders", `${debtor}_${creditor}`))).data()
+
+  it("let the person owed remind once a day, for what's really owed", async () => {
+    const id = `g4-${stamp}`
+    await makeGroup(id, "PAYTESTD", an, [binh, mallory])
+    await addExpense(an, id, 300_000, [an.uid, binh.uid, mallory.uid])
+    // Only for a debt that's there, to someone in the group, not yourself.
+    expect(await rejected(binh.call("remindDebtor", { groupId: id, debtor: mallory.uid }))).toBe(
+      "functions/failed-precondition",
+    )
+    expect(await rejected(an.call("remindDebtor", { groupId: id, debtor: an.uid }))).toBe(
+      "functions/invalid-argument",
+    )
+    expect(
+      await rejected(mallory.call("remindDebtor", { groupId: otherGroupId, debtor: an.uid })),
+    ).toBe("functions/permission-denied")
+
+    // The amount is the server's, not the app's.
+    expect(await an.call("remindDebtor", { groupId: id, debtor: binh.uid })).toEqual({
+      amount: 100_000,
+    })
+    const sent = await sentAbout(binh, id, binh.uid, an.uid)
+    expect(sent).toMatchObject({
+      from: binh.uid,
+      to: an.uid,
+      amount: 100_000,
+      lastBy: an.uid,
+      count: 1,
+    })
+    expect(await rejected(an.call("remindDebtor", { groupId: id, debtor: binh.uid }))).toBe(
+      "functions/resource-exhausted",
+    )
+    // Nobody fakes one.
+    expect(
+      await rejected(setDoc(doc(binh.db, "groups", id, "reminders", "x"), { lastAt: null })),
+    ).toBe("permission-denied")
+
+    // Mallory turned reminder emails off (only she can).
+    expect(
+      await rejected(
+        setDoc(doc(an.db, "notificationPrefs", mallory.uid), {
+          reminderEmails: true,
+          updatedAt: serverTimestamp(),
+        }),
+      ),
+    ).toBe("permission-denied")
+    await setDoc(doc(mallory.db, "notificationPrefs", mallory.uid), {
+      reminderEmails: false,
+      updatedAt: serverTimestamp(),
+    })
+    expect(await rejected(an.call("remindDebtor", { groupId: id, debtor: mallory.uid }))).toBe(
+      "functions/failed-precondition",
+    )
+  })
+
+  it("aren't sent for debts under 1.000 ₫", async () => {
+    const id = `g5-${stamp}`
+    await makeGroup(id, "PAYTESTE", an, [binh])
+    await addExpense(an, id, 1_500, [an.uid, binh.uid])
+    expect(await rejected(an.call("remindDebtor", { groupId: id, debtor: binh.uid }))).toBe(
+      "functions/failed-precondition",
+    )
+  })
+
+  it("go weekly when switched on: after 3 days, once a week, until paid", async () => {
+    const id = `g6-${stamp}`
+    await makeGroup(id, "PAYTESTF", an, [binh])
+    await addExpense(an, id, 200_000, [an.uid, binh.uid])
+    const t = Date.now()
+    const runOn = (days: number) => an.call("runRemindersNow", { now: t + days * DAY })
+    const state = () => sentAbout(an, id, binh.uid, an.uid)
+
+    await runOn(0)
+    expect(await state()).toBeUndefined()
+    // Only An switches it on, for An.
+    expect(
+      await rejected(
+        setDoc(doc(binh.db, "groups", id, "autoReminders", an.uid), {
+          on: true,
+          updatedAt: serverTimestamp(),
+        }),
+      ),
+    ).toBe("permission-denied")
+    await setDoc(doc(an.db, "groups", id, "autoReminders", an.uid), {
+      on: true,
+      updatedAt: serverTimestamp(),
+    })
+
+    await runOn(0)
+    expect(await state()).toMatchObject({ amount: 100_000, count: 0, lastAt: null })
+    await runOn(2)
+    expect((await state())?.count).toBe(0)
+    await runOn(3.1)
+    expect(await state()).toMatchObject({ count: 1, lastBy: "auto" })
+    await runOn(6)
+    expect((await state())?.count).toBe(1)
+    await runOn(10.2)
+    expect((await state())?.count).toBe(2)
+
+    // Paid back: forgotten, so a new debt would wait 3 days again.
+    await addDoc(collection(an.db, "groups", id, "payments"), {
+      from: binh.uid,
+      to: an.uid,
+      amount: 100_000,
+      note: "",
+      createdBy: an.uid,
+      createdAt: serverTimestamp(),
+    })
+    await runOn(11)
+    expect(await state()).toBeUndefined()
+  }, 60_000)
+})
+
 describe("bank accounts", () => {
   it("validates and saves your bank account, readable only by you", async () => {
     expect(

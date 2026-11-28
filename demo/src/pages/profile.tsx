@@ -6,6 +6,7 @@ import { useUser } from "@/lib/auth"
 import { dataErrorMessage } from "@/lib/data"
 import { saveMyProfile, useMe } from "@/lib/me"
 import { deleteAvatar, PhotoError, squareAvatar, uploadAvatar, type Crop } from "@/lib/photos"
+import { setReminderEmails, useReminderEmails } from "@/lib/reminders"
 
 export function ProfilePage() {
   const me = useMe()
@@ -14,14 +15,47 @@ export function ProfilePage() {
   if (!me.ready) return <Loading />
   // Keyed so the form starts from the saved profile once it has loaded.
   return (
-    <ProfileForm
-      key={`${me.name}|${me.altName ?? ""}|${me.photo ?? ""}`}
-      name={me.name}
-      altName={me.altName ?? null}
-      photo={me.photo ?? null}
-      saved={saved}
-      setSaved={setSaved}
-    />
+    <div className="flex max-w-xl flex-col gap-6">
+      <ProfileForm
+        key={`${me.name}|${me.altName ?? ""}|${me.photo ?? ""}`}
+        name={me.name}
+        altName={me.altName ?? null}
+        photo={me.photo ?? null}
+        saved={saved}
+        setSaved={setSaved}
+      />
+      <ReminderEmails />
+    </div>
+  )
+}
+
+/** Whether friends (and their weekly reminders) can email you about what you owe. */
+function ReminderEmails() {
+  const user = useUser()
+  const on = useReminderEmails(user.uid)
+  const { busy, error, run } = useAction()
+  return (
+    <Panel title="Emails">
+      <label className="flex items-start gap-2.5 text-sm">
+        <input
+          type="checkbox"
+          checked={on.data ?? true}
+          disabled={on.data === undefined || busy}
+          onChange={(e) =>
+            void run(() => setReminderEmails(user.uid, e.target.checked), dataErrorMessage)
+          }
+          className="mt-0.5 size-4 shrink-0 accent-brand"
+        />
+        <span>
+          <span className="font-semibold">Reminders about what I owe</span>
+          <span className="block text-xs text-muted">
+            Sent to {user.email ?? "your email"} when someone you owe taps Remind, or by their
+            weekly reminder.
+          </span>
+        </span>
+      </label>
+      <ErrorText>{error}</ErrorText>
+    </Panel>
   )
 }
 

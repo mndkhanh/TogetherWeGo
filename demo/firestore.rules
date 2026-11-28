@@ -16,7 +16,10 @@ rules_version = '2';
 //     settlements/{settlementId}            from, to, amount, code, status, via, paidAmount, ...
 //       private/bank                        the payee's bank details for that payment
 //     summary/balances, summary/activity    running balances and the latest change (functions only)
+//     reminders/{debtor}_{creditor}         reminder emails sent about a debt (functions only)
+//     autoReminders/{uid}                   on: weekly reminder emails to whoever owes you here
 //   paymentAccounts/{uid}                   your bank account and SePay key hash
+//   notificationPrefs/{uid}                 reminderEmails: false to get no reminder emails
 //   paymentCodes/{code}, sepayTransfers/…   server only
 //
 // Bank-transfer payments (settlements), bank accounts and SePay are written by Cloud Functions
@@ -193,6 +196,16 @@ service cloud.firestore {
         && text(request.resource.data.name, 1, 60)
         && altNameOk(request.resource.data)
         && photoOk(request.resource.data)
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Only you choose whether you get reminder emails.
+    match /notificationPrefs/{ownerId} {
+      allow read: if signedIn() && ownerId == uid();
+      allow create, update: if signedIn() && ownerId == uid()
+        && request.resource.data.keys().hasOnly(['reminderEmails', 'updatedAt'])
+        && request.resource.data.reminderEmails is bool
         && request.resource.data.updatedAt == request.time;
       allow delete: if false;
     }
@@ -456,6 +469,24 @@ service cloud.firestore {
       match /summary/{docId} {
         allow read: if isMember(groupId);
         allow write: if false;
+      }
+
+      // Reminder emails sent about each debt, so the person owed sees "Reminded 2 days ago".
+      // Sent and recorded by the functions only, which check the debt and how often.
+      match /reminders/{pairId} {
+        allow read: if isMember(groupId);
+        allow write: if false;
+      }
+
+      // Your own switch for weekly reminder emails to whoever owes you in this group.
+      match /autoReminders/{memberId} {
+        allow read: if isMember(groupId) && memberId == uid();
+        allow create, update: if isMember(groupId)
+          && memberId == uid()
+          && request.resource.data.keys().hasOnly(['on', 'updatedAt'])
+          && request.resource.data.on is bool
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if false;
       }
 
       match /settlements/{settlementId} {

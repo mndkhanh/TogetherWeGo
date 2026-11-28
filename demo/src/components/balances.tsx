@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Landmark, RefreshCw, Trash2 } from "lucide-react"
+import { ArrowRight, Check, Landmark, Mail, RefreshCw, Trash2 } from "lucide-react"
 import * as React from "react"
 
 import { useConfirm } from "@/components/confirm"
@@ -39,7 +39,9 @@ import {
   useSettlementBank,
   type Settlement,
 } from "@/lib/payments"
+import { remindDebtor, setAutoReminders, useAutoReminders, useReminders } from "@/lib/reminders"
 import { bankByBin, sepayQrUrl } from "@/shared/banks"
+import { MANUAL_COOLDOWN_MS, MIN_REMINDER, timeAgo } from "@/shared/reminders"
 
 export function BalancesTab({ groupId, members }: { groupId: string; members: Member[] }) {
   const user = useUser()
@@ -52,6 +54,11 @@ export function BalancesTab({ groupId, members }: { groupId: string; members: Me
   const [showing, setShowing] = React.useState<string | null>(null)
   const shown = useSettlement(groupId, showing)
   const start = useAction()
+  const reminders = useReminders(groupId)
+  const autoReminders = useAutoReminders(groupId, user.uid)
+  const remind = useAction()
+  const switchAuto = useAction()
+  const [reminded, setReminded] = React.useState<string | null>(null)
   const names = new Map(members.map((m) => [m.uid, m.name]))
   const photos = new Map(members.map((m) => [m.uid, m.photo]))
   const nameOf = (uid: string) => (uid === user.uid ? "You" : (names.get(uid) ?? "A former member"))
@@ -63,6 +70,12 @@ export function BalancesTab({ groupId, members }: { groupId: string; members: Me
   const net = balances.data.net
   const transfers = simplifyDebts(net)
   const mine = net.get(user.uid) ?? 0
+
+  const sendReminder = async (t: Transfer) => {
+    setReminded(null)
+    const ok = await remind.run(() => remindDebtor(groupId, t.from), callErrorMessage)
+    if (ok) setReminded(`Emailed ${nameOf(t.from)} a reminder.`)
+  }
 
   const payByBank = async (t: Transfer) => {
     let id = ""
@@ -118,10 +131,20 @@ export function BalancesTab({ groupId, members }: { groupId: string; members: Me
                 const inProgress = pending.data?.find((s) => s.from === t.from && s.to === t.to)
                 return (
                   <li key={`${t.from}-${t.to}`} className="flex flex-wrap items-center gap-3 py-3">
-                    <Avatar name={names.get(t.from) ?? "?"} uid={t.from} photo={photos.get(t.from)} size="sm" />
+                    <Avatar
+                      name={names.get(t.from) ?? "?"}
+                      uid={t.from}
+                      photo={photos.get(t.from)}
+                      size="sm"
+                    />
                     <span className="text-sm font-semibold">{nameOf(t.from)}</span>
                     <ArrowRight className="size-4 text-muted" aria-label="pays" />
-                    <Avatar name={names.get(t.to) ?? "?"} uid={t.to} photo={photos.get(t.to)} size="sm" />
+                    <Avatar
+                      name={names.get(t.to) ?? "?"}
+                      uid={t.to}
+                      photo={photos.get(t.to)}
+                      size="sm"
+                    />
                     <span className="text-sm font-semibold">{nameOf(t.to)}</span>
                     <span className="ml-auto font-bold tabular-nums">{formatVnd(t.amount)}</span>
                     {iPay && !inProgress && (
@@ -148,11 +171,49 @@ export function BalancesTab({ groupId, members }: { groupId: string; members: Me
                         Got paid in cash
                       </Button>
                     )}
+                    {iGet && t.amount >= MIN_REMINDER && (
+                      <RemindButton
+                        last={reminders.data?.get(`${t.from}_${t.to}`)?.lastAt ?? null}
+                        auto={reminders.data?.get(`${t.from}_${t.to}`)?.lastBy === "auto"}
+                        busy={remind.busy}
+                        onRemind={() => void sendReminder(t)}
+                      />
+                    )}
                   </li>
                 )
               })}
             </ul>
           )}
+          <ErrorText>{remind.error}</ErrorText>
+          {reminded && (
+            <p role="status" className="mt-3 text-sm text-owed">
+              {reminded}
+            </p>
+          )}
+          {(transfers.some((t) => t.to === user.uid) || autoReminders.data) && (
+            <label className="mt-4 flex items-start gap-2.5 rounded-xl bg-canvas p-3 text-sm ring-1 ring-line">
+              <input
+                type="checkbox"
+                checked={autoReminders.data ?? false}
+                disabled={autoReminders.data === undefined || switchAuto.busy}
+                onChange={(e) =>
+                  void switchAuto.run(
+                    () => setAutoReminders(groupId, user.uid, e.target.checked),
+                    dataErrorMessage,
+                  )
+                }
+                className="mt-0.5 size-4 shrink-0 accent-brand"
+              />
+              <span>
+                <span className="font-semibold">Email weekly reminders to people who owe me</span>
+                <span className="block text-xs text-muted">
+                  After 3 days unpaid, then at most once a week, in the morning. Nothing under{" "}
+                  {formatVnd(MIN_REMINDER)}.
+                </span>
+              </span>
+            </label>
+          )}
+          <ErrorText>{switchAuto.error}</ErrorText>
           {transfers.some((t) => t.from === user.uid) && (
             <p className="mt-3 text-xs text-muted">
               Paid in cash? Ask them to record it: only the person who gets the money can.
@@ -541,5 +602,43 @@ function RecordPayment({
         </Button>
       </div>
     </form>
+  )
+}
+
+/**
+ * Emails the person who owes you. Once a day at most (the server checks too); says when the
+ * last reminder went, by you or the weekly email.
+ */
+function RemindButton({
+  last,
+  auto,
+  busy,
+  onRemind,
+}: {
+  last: Date | null
+  auto: boolean
+  busy: boolean
+  onRemind: () => void
+}) {
+  const now = Date.now()
+  const waiting = last !== null && now - last.getTime() < MANUAL_COOLDOWN_MS
+  return (
+    <span className="flex items-center gap-2">
+      {last && (
+        <span className="text-xs text-muted">
+          {auto ? "Weekly email" : "Reminded"} {timeAgo(last.getTime(), now)}
+        </span>
+      )}
+      <Button
+        size="sm"
+        variant="ghost"
+        disabled={busy || waiting}
+        title={waiting ? "You can remind them again tomorrow" : "Email them a reminder"}
+        onClick={onRemind}
+      >
+        <Mail className="size-3.5" aria-hidden />
+        Remind
+      </Button>
+    </span>
   )
 }

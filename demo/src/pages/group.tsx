@@ -1,6 +1,6 @@
 import { ArrowRight, Check, CircleCheck, Circle, Link2, RefreshCw, X } from "lucide-react"
 import * as React from "react"
-import { Link, useParams } from "react-router"
+import { Link, useParams, useSearchParams } from "react-router"
 
 import { useConfirm } from "@/components/confirm"
 import { BalancesTab, Updating } from "@/components/balances"
@@ -43,7 +43,9 @@ export function GroupPage() {
   const members = useMembers(groupId)
   const balances = useBalances(groupId)
   const newSince = useLastVisit(user.uid, groupId)
-  const [tab, setTab] = React.useState<TabId>("expenses")
+  // A reminder email's link (?pay=…) opens where you pay.
+  const [params] = useSearchParams()
+  const [tab, setTab] = React.useState<TabId>(params.has("pay") ? "balances" : "expenses")
 
   if (group.error || group.data === null) {
     return (

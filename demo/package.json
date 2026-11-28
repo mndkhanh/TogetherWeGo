@@ -11,7 +11,7 @@
     "emulators": "npm --prefix functions run build && firebase emulators:start --project demo-togetherwego",
     "build": "tsc --noEmit && vite build",
     "typecheck": "tsc --noEmit && npm --prefix functions run typecheck",
-    "test": "vitest run tests/money.test.ts",
+    "test": "vitest run tests/money.test.ts tests/reminders.test.ts",
     "test:rules": "firebase emulators:exec --project demo-togetherwego --only firestore,storage \"vitest run --no-file-parallelism tests/rules.test.ts tests/storage.test.ts\"",
     "test:payments": "npm --prefix functions run build && firebase emulators:exec --project demo-togetherwego --only auth,firestore,functions \"vitest run tests/payments.test.ts\"",
     "functions:build": "npm --prefix functions run build",

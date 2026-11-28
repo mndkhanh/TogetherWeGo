@@ -8,12 +8,14 @@
  *   paymentCodes/{code}                           code => settlement, for the webhook (server only)
  *   sepayTransfers/{uid}_{sepayId}                every transfer SePay told us about (owner reads)
  *   groups/{g}/summary/balances                   running balances, so pages needn't read all history
+ *   groups/{g}/reminders/{debtor}_{creditor}      reminder emails sent about a debt (members read it)
  *
  * The functions below are the only writers of these documents.
  */
 import { createHash, randomBytes, randomInt } from "node:crypto"
 
 import { initializeApp } from "firebase-admin/app"
+import { getAuth } from "firebase-admin/auth"
 import {
   FieldValue,
   getFirestore,
@@ -24,11 +26,14 @@ import {
 import { setGlobalOptions } from "firebase-functions/v2"
 import { onDocumentWritten } from "firebase-functions/v2/firestore"
 import { HttpsError, onCall, onRequest, type CallableRequest } from "firebase-functions/v2/https"
+import { onSchedule } from "firebase-functions/v2/scheduler"
 import { logger } from "firebase-functions"
 import { z } from "zod"
 
+import { inEmulator, mailSecrets, sendReminder } from "./mail.js"
 import { bankByBin } from "../../src/shared/banks.js"
-import { expenseShares, netBalances, simplifyDebts } from "../../src/shared/money.js"
+import { expenseShares, formatVnd, netBalances, simplifyDebts } from "../../src/shared/money.js"
+import { autoReminderDue, manualReminderAllowed, MIN_REMINDER } from "../../src/shared/reminders.js"
 import {
   findPaymentCodes,
   PAYMENT_CODE_ALPHABET,
@@ -375,6 +380,220 @@ export const refreshBalances = onCall(async (request) => {
   }
   return {}
 })
+
+// ---------- Reminder emails ----------
+
+/** Who you're reminded by email (unless you turned it off on your profile). */
+async function emailsOff(uid: string): Promise<boolean> {
+  return (await db.doc(`notificationPrefs/${uid}`).get()).get("reminderEmails") === false
+}
+
+/** Emails `debtor` that they owe `creditor` `amount` in the group. */
+async function emailReminder(
+  groupId: string,
+  debtor: string,
+  creditor: string,
+  amount: number,
+  automatic: boolean,
+) {
+  const group = db.doc(`groups/${groupId}`)
+  const [groupDoc, debtorDoc, creditorDoc, account, expenses, user] = await Promise.all([
+    group.get(),
+    group.collection("members").doc(debtor).get(),
+    group.collection("members").doc(creditor).get(),
+    db.doc(`paymentAccounts/${creditor}`).get(),
+    // Few per person; sorted here rather than needing another index.
+    group.collection("expenses").where("participants", "array-contains", debtor).get(),
+    getAuth().getUser(debtor),
+  ])
+  if (!user.email) throw new HttpsError("failed-precondition", "They have no email address.")
+  const recent = expenses.docs
+    .map((d) => d.data())
+    .filter((e) => !e.deletedAt)
+    .sort((a, b) => String(b.spentOn).localeCompare(String(a.spentOn)))
+    .slice(0, 3)
+    .map((e) => ({
+      description: String(e.description),
+      spentOn: String(e.spentOn),
+      share:
+        expenseShares({
+          amount: e.amount,
+          paidBy: e.paidBy,
+          participants: e.participants,
+          weights: e.weights ?? null,
+        }).get(debtor) ?? 0,
+    }))
+  await sendReminder({
+    to: user.email,
+    debtorName: String(debtorDoc.get("name") ?? "there"),
+    creditorName: String(creditorDoc.get("name") ?? "A friend"),
+    groupName: String(groupDoc.get("name") ?? "your group"),
+    groupId,
+    creditorId: creditor,
+    amount,
+    recent,
+    canPayByBank: account.exists,
+    automatic,
+  })
+}
+
+const reminderRef = (groupId: string, debtor: string, creditor: string) =>
+  db.doc(`groups/${groupId}/reminders/${debtor}_${creditor}`)
+
+/**
+ * You remind someone who owes you, by email. Only for what the group's settle-up plan says
+ * they owe you (worked out here, not taken from the app), at least 1.000 ₫, once a day.
+ */
+export const remindDebtor = onCall({ secrets: mailSecrets }, async (request) => {
+  const uid = signedIn(request)
+  const { groupId, debtor } = parse(
+    z.object({ groupId: z.string().min(1).max(64), debtor: z.string().min(1).max(128) }),
+    request.data,
+  )
+  if (debtor === uid) throw new HttpsError("invalid-argument", "You can't remind yourself.")
+  const [youIn, theyIn] = await Promise.all([isMember(groupId, uid), isMember(groupId, debtor)])
+  if (!youIn || !theyIn) throw new HttpsError("permission-denied", "You're not both in this group.")
+
+  const amount = await owedBetween(groupId, debtor, uid)
+  if (amount < MIN_REMINDER) {
+    throw new HttpsError(
+      "failed-precondition",
+      amount === 0
+        ? "They don't owe you anything right now."
+        : `They owe you ${formatVnd(amount)}, too little for a reminder.`,
+    )
+  }
+  const ref = reminderRef(groupId, debtor, uid)
+  const sent = (await ref.get()).data()
+  const now = Date.now()
+  const allowed = manualReminderAllowed(
+    (sent?.lastAt as Timestamp | undefined)?.toMillis() ?? null,
+    now,
+  )
+  if (!allowed.ok) {
+    throw new HttpsError(
+      "resource-exhausted",
+      "You already reminded them today. Try again tomorrow.",
+    )
+  }
+  if (await emailsOff(debtor)) {
+    throw new HttpsError("failed-precondition", "They've turned off reminder emails.")
+  }
+
+  try {
+    await emailReminder(groupId, debtor, uid, amount, false)
+  } catch (err) {
+    if (err instanceof HttpsError) throw err
+    logger.error("Reminder email failed", { groupId, error: String(err) })
+    throw new HttpsError("unavailable", "The email couldn't be sent. Try again in a while.")
+  }
+  await ref.set(
+    {
+      from: debtor,
+      to: uid,
+      amount,
+      firstSeenAt: sent?.firstSeenAt ?? Timestamp.fromMillis(now),
+      lastAt: Timestamp.fromMillis(now),
+      lastBy: uid,
+      count: FieldValue.increment(1),
+    },
+    { merge: true },
+  )
+  return { amount }
+})
+
+/**
+ * Every morning (9:00 in Vietnam, so never at night): for each person who turned on weekly
+ * reminders in a group, email whoever has owed them at least 1.000 ₫ for 3 days or more, at most
+ * once a week per debt. A debt that's paid is forgotten, so a new one starts the wait again.
+ */
+export const weeklyReminders = onSchedule(
+  { schedule: "every day 09:00", timeZone: "Asia/Ho_Chi_Minh", secrets: mailSecrets },
+  async () => {
+    await runAutoReminders(Date.now())
+  },
+)
+
+/**
+ * Tests only: runs the daily check now, as if at `now`. Exists in the emulator alone; production
+ * has no such function.
+ */
+export const runRemindersNow = inEmulator
+  ? onCall(async (request) => {
+      const { now } = parse(z.object({ now: z.number() }), request.data)
+      await runAutoReminders(now)
+      return {}
+    })
+  : undefined
+
+async function runAutoReminders(now: number) {
+  const switches = await db.collectionGroup("autoReminders").where("on", "==", true).get()
+  const counted = new Map<string, Map<string, number>>()
+  let sent = 0
+  for (const s of switches.docs) {
+    const groupId = s.ref.parent.parent?.id
+    const creditor = s.id
+    if (!groupId || !(await isMember(groupId, creditor))) continue
+    if (!counted.has(groupId)) counted.set(groupId, await recomputeBalances(groupId))
+    const owed = simplifyDebts(counted.get(groupId)!).filter(
+      (t) => t.to === creditor && t.amount >= MIN_REMINDER,
+    )
+
+    // Debts that are gone (paid, or too small now) start afresh next time.
+    const known = await db
+      .collection(`groups/${groupId}/reminders`)
+      .where("to", "==", creditor)
+      .get()
+    await Promise.all(
+      known.docs
+        .filter((d) => !owed.some((t) => t.from === d.get("from")))
+        .map((d) => d.ref.delete()),
+    )
+
+    for (const t of owed) {
+      const ref = reminderRef(groupId, t.from, creditor)
+      const state = (await ref.get()).data()
+      if (!state) {
+        // First seen today: the wait starts now.
+        await ref.set({
+          from: t.from,
+          to: creditor,
+          amount: t.amount,
+          firstSeenAt: Timestamp.fromMillis(now),
+          lastAt: null,
+          lastBy: null,
+          count: 0,
+        })
+        continue
+      }
+      const due = autoReminderDue(
+        {
+          firstSeenAt: (state.firstSeenAt as Timestamp).toMillis(),
+          lastAt: (state.lastAt as Timestamp | null)?.toMillis() ?? null,
+        },
+        now,
+      )
+      if (!due || !(await isMember(groupId, t.from)) || (await emailsOff(t.from))) {
+        await ref.update({ amount: t.amount })
+        continue
+      }
+      try {
+        await emailReminder(groupId, t.from, creditor, t.amount, true)
+        sent++
+        await ref.update({
+          amount: t.amount,
+          lastAt: Timestamp.fromMillis(now),
+          lastBy: "auto",
+          count: FieldValue.increment(1),
+        })
+      } catch (err) {
+        // One bad address mustn't stop the others; tomorrow's run tries again.
+        logger.error("Weekly reminder failed", { groupId, error: String(err) })
+      }
+    }
+  }
+  logger.info("Weekly reminders done", { switches: switches.size, sent })
+}
 
 // ---------- SePay webhook ----------
 
