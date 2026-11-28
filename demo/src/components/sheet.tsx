@@ -28,6 +28,8 @@ export function Sheet({
       ref={ref}
       aria-labelledby={titleId}
       onCancel={(e) => {
+        // React passes a sheet's cancel on to sheets around it: only answer for this one.
+        if (e.target !== ref.current) return
         e.preventDefault()
         onClose()
       }}

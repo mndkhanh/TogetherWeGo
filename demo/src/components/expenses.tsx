@@ -566,6 +566,177 @@ function initialAmounts(e?: Expense): Record<string, string> {
   return Object.fromEntries(e.participants.map((p, i) => [p, String(e.weights?.[i] ?? "")]))
 }
 
+/** How many faces the "Who's in" summary shows before "+N". */
+const WHO_FACES = 5
+
+/**
+ * Who's in the split: a short summary (faces, and how many of the group), and a Choose button
+ * that opens the full list to tick people in and out. Searchable once the group is big.
+ */
+function WhoIsIn({
+  members,
+  excluded,
+  toggle,
+  setExcluded,
+}: {
+  members: Member[]
+  excluded: Set<string>
+  toggle: (uid: string) => void
+  setExcluded: (excluded: Set<string>) => void
+}) {
+  const user = useUser()
+  const [open, setOpen] = React.useState(false)
+  const [search, setSearch] = React.useState("")
+  const chosen = members.filter((m) => !excluded.has(m.uid))
+  const shown = chosen.slice(0, WHO_FACES)
+  const q = search.trim().toLowerCase()
+  const listed = q
+    ? members.filter((m) => `${m.name} ${m.altName ?? ""}`.toLowerCase().includes(q))
+    : members
+  const summary =
+    chosen.length === 0
+      ? "Nobody yet"
+      : chosen.length === members.length
+        ? `Everyone · ${members.length}`
+        : `${chosen.length} of ${members.length}`
+
+  return (
+    <>
+      <div className="flex items-center gap-3">
+        {shown.length > 0 && (
+          <span className="flex items-center" aria-hidden>
+            {shown.map((m, i) => (
+              <span
+                key={m.uid}
+                className={cx("rounded-full ring-2 ring-surface", i > 0 && "-ml-2")}
+              >
+                <Avatar name={m.name} uid={m.uid} photo={m.photo} size="sm" />
+              </span>
+            ))}
+            {chosen.length > shown.length && (
+              <span className="-ml-2 inline-flex size-7 items-center justify-center rounded-full bg-brand-soft text-[0.65rem] font-bold text-ink ring-2 ring-surface">
+                +{chosen.length - shown.length}
+              </span>
+            )}
+          </span>
+        )}
+        <span
+          className={cx("text-sm", chosen.length === 0 ? "text-owe" : "text-muted")}
+          title={chosen.map((m) => m.name).join(", ")}
+        >
+          {summary}
+        </span>
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          className="ml-auto"
+          onClick={() => setOpen(true)}
+        >
+          Choose
+        </Button>
+      </div>
+
+      {open && (
+        <Sheet
+          title="Who's in"
+          onClose={() => {
+            setOpen(false)
+            setSearch("")
+          }}
+        >
+          <div className="flex flex-col gap-3">
+            {members.length > 8 && (
+              <label className="relative">
+                <Search
+                  className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
+                  aria-hidden
+                />
+                <Input
+                  type="search"
+                  aria-label="Find someone"
+                  placeholder="Find someone"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  // The list sits inside the expense form: Enter mustn't save it.
+                  onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
+                  className="pl-9"
+                />
+              </label>
+            )}
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted">
+                {chosen.length} of {members.length} in the split
+              </span>
+              <span className="flex gap-1">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={chosen.length === members.length}
+                  onClick={() => setExcluded(new Set())}
+                >
+                  Select all
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={chosen.length === 0}
+                  onClick={() => setExcluded(new Set(members.map((m) => m.uid)))}
+                >
+                  Clear
+                </Button>
+              </span>
+            </div>
+            <ul className="flex flex-col divide-y divide-line">
+              {listed.map((m) => {
+                const on = !excluded.has(m.uid)
+                return (
+                  <li key={m.uid}>
+                    <label className="flex cursor-pointer items-center gap-3 py-2.5">
+                      <Avatar name={m.name} uid={m.uid} photo={m.photo} />
+                      <span className="min-w-0 flex-1 text-sm">
+                        <span className="block truncate font-semibold">
+                          {m.name}
+                          {m.uid === user.uid && (
+                            <span className="font-normal text-muted"> (you)</span>
+                          )}
+                        </span>
+                        {m.altName && (
+                          <span className="block truncate text-xs text-muted">{m.altName}</span>
+                        )}
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={on}
+                        onChange={() => toggle(m.uid)}
+                        className="size-5 accent-brand"
+                      />
+                    </label>
+                  </li>
+                )
+              })}
+              {listed.length === 0 && (
+                <li className="py-6 text-center text-sm text-muted">Nobody by that name.</li>
+              )}
+            </ul>
+            <Button
+              type="button"
+              onClick={() => {
+                setOpen(false)
+                setSearch("")
+              }}
+            >
+              Done
+            </Button>
+          </div>
+        </Sheet>
+      )}
+    </>
+  )
+}
+
 /**
  * Add an expense, or fix one (`initial`). The usual case is three things: what for, how much,
  * who's in. Who paid, the date, the plan, a reference and photos sit under "More", with a
@@ -698,42 +869,7 @@ function ExpenseForm({
 
       <fieldset className="flex flex-col gap-3">
         <legend className="text-sm font-medium">Who's in</legend>
-        <div className="flex flex-wrap gap-2">
-          {members.map((m) => {
-            const on = !excluded.has(m.uid)
-            return (
-              // Phones: a chip with the name. Large screens: just the avatar, and the name in a
-              // small popover on hover or keyboard focus.
-              <span key={m.uid} className="group relative">
-                <button
-                  type="button"
-                  aria-pressed={on}
-                  aria-label={m.name}
-                  onClick={() => toggle(m.uid)}
-                  className={cx(
-                    "flex items-center gap-1.5 rounded-full py-1 pr-3 pl-1 text-sm font-medium ring-1 transition lg:p-0.5",
-                    on
-                      ? "bg-brand text-white ring-brand"
-                      : "bg-surface text-muted ring-line lg:opacity-45 lg:grayscale",
-                  )}
-                >
-                  <Avatar name={m.name} uid={m.uid} photo={m.photo} size="sm" />
-                  <span className="lg:hidden">{m.name}</span>
-                </button>
-                <span
-                  role="tooltip"
-                  className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-2 hidden -translate-x-1/2 rounded-lg bg-ink px-2.5 py-1.5 text-xs whitespace-nowrap text-white opacity-0 shadow-lg transition-opacity group-focus-within:opacity-100 group-hover:opacity-100 lg:block"
-                >
-                  <span className="font-semibold">{m.name}</span>
-                  {m.altName && <span className="text-white/70"> · {m.altName}</span>}
-                  <span className="block text-white/70">
-                    {on ? "In the split" : "Not in the split"}
-                  </span>
-                </span>
-              </span>
-            )
-          })}
-        </div>
+        <WhoIsIn members={members} excluded={excluded} toggle={toggle} setExcluded={setExcluded} />
 
         <div
           role="radiogroup"
