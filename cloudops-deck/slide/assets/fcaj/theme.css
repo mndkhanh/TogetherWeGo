@@ -1,0 +1,250 @@
+/* FCAJ theme for a HyperFrames deck at 1920x1080. Copy this whole assets folder to <deck>/assets/fcaj/ and link it with <link rel="stylesheet" href="assets/fcaj/theme.css">. Every url() below is relative to this file. */
+
+/* Arimo is not in the HyperFrames font bundle, which would swap it for a different face; shipping the file keeps the deck metric-identical to the PowerPoint source (Arimo matches Arial metrics). Subset: Latin, Latin Extended-A, Vietnamese, general punctuation; weight axis 400-700. */
+@font-face {
+  font-family: "Arimo";
+  src: url("fonts/arimo-latin-vi-wght.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: block;
+}
+
+:root {
+  --fcaj-orange: #ff9900;
+  --fcaj-navy: #141b4d;
+  --fcaj-ice: #cbd5f5;
+  --fcaj-slate: #161e2d;
+  --fcaj-white: #ffffff;
+  --fcaj-font: "Arimo", sans-serif;
+  /* Brand stripe of the source deck, top to bottom. */
+  --fcaj-stripe: linear-gradient(180deg, #f66c02 0%, #e1381e 17%, #b20f87 34%, #5600c2 51%, #7a14a1 70%, #3f1ee9 86%, #0f65f9 100%);
+}
+
+/* Full-bleed background layer: the first child of a slide. CSS backgrounds are classes on a div; SVG and WebP backgrounds are an <img class="fcaj-bg"> with the file as src. */
+.fcaj-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+}
+.fcaj-bg--navy {
+  background:
+    radial-gradient(70% 90% at 100% 0%, #3a046e 0%, #1d0a66 35%, rgba(10, 9, 86, 0) 70%),
+    radial-gradient(60% 80% at 95% 70%, #0b085e 0%, rgba(11, 8, 94, 0) 70%),
+    linear-gradient(90deg, #010029 0%, #000021 40%, #04053b 75%, #070956 100%);
+}
+.fcaj-bg--slate {
+  background: var(--fcaj-slate);
+}
+.fcaj-bg--violet {
+  background:
+    radial-gradient(110% 140% at 100% 0%, #6e40f2 0%, rgba(90, 40, 190, 0.7) 40%, rgba(70, 20, 130, 0) 85%),
+    radial-gradient(70% 80% at 100% 100%, rgba(44, 42, 120, 0.9) 0%, rgba(44, 42, 120, 0) 75%),
+    linear-gradient(180deg, #4f0065 0%, #3a0050 50%, #250039 100%);
+}
+.fcaj-bg--bloom {
+  background: radial-gradient(circle 1080px at 100% 100%, #f08bff 0%, #bb7aff 34%, #9a37ff 55%, #420085 84%, #2c0059 98%);
+}
+.fcaj-bg--sweep {
+  background: linear-gradient(225deg, #f08bff 0%, #7892ff 8%, #496dfd 18.2%, #2c16d0 34%, #00187d 47%, #001372 60%, #00187d 81%, #000932 100%);
+}
+
+/* Optional overlay above the background (cubes.svg on fcaj-bg--violet). */
+.fcaj-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+/* Brand stripe on the left edge, 13 px as in the source. */
+.fcaj-stripe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 13px;
+  height: 100%;
+  background: var(--fcaj-stripe);
+  z-index: 3;
+}
+
+/* Text defaults inside a themed slide. */
+.fcaj {
+  font-family: var(--fcaj-font);
+  color: var(--fcaj-white);
+}
+
+/* Header: orange uppercase kicker above a white bold title at x 96. The header, the body and the footer are not fixed in place: their positions are variables a slide moves with its content density. A one-line title (.fcaj--t1) frees about 50 px for the body; a dense slide lifts the header further (.fcaj--dense) and can lower the footer (.fcaj--foot-low). The source deck puts the kicker at y 65 and the title at y 113, which left a 2-line title touching the body. */
+.fcaj {
+  --fcaj-head-top: 44px;
+  --fcaj-body-top: 240px;
+  --fcaj-body-bottom: 130px;
+  --fcaj-foot-drop: 0px;
+}
+.fcaj--t1 {
+  --fcaj-body-top: 190px;
+}
+.fcaj--dense {
+  --fcaj-head-top: 32px;
+}
+.fcaj--dense.fcaj--t1 {
+  --fcaj-body-top: 172px;
+}
+.fcaj--dense.fcaj--t2 {
+  --fcaj-body-top: 224px;
+}
+.fcaj--foot-low {
+  --fcaj-body-bottom: 104px;
+  --fcaj-foot-drop: 16px;
+}
+.fcaj-head {
+  position: absolute;
+  left: 96px;
+  top: var(--fcaj-head-top);
+  right: 96px;
+  z-index: 4;
+}
+.fcaj-kicker {
+  margin: 0;
+  font-family: var(--fcaj-font);
+  font-weight: 700;
+  font-size: 24px;
+  line-height: 30px;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  color: var(--fcaj-orange);
+}
+/* A title wraps into balanced lines, never a full line and a last word alone: balance shares the words out evenly; the title text itself is written to fit one line or two even lines. */
+.fcaj-title {
+  margin: 6px 0 0;
+  font-family: var(--fcaj-font);
+  font-weight: 700;
+  font-size: 64px;
+  line-height: 1.12;
+  text-wrap: balance;
+  color: var(--fcaj-white);
+}
+.fcaj-title--long {
+  font-size: 56px;
+}
+
+/* Cover and closing type: large orange or white display line, orange presenter name, white role. */
+.fcaj-display {
+  margin: 0;
+  font-family: var(--fcaj-font);
+  font-weight: 700;
+  font-size: 96px;
+  line-height: 1.1;
+  color: var(--fcaj-orange);
+}
+.fcaj-display--white {
+  color: var(--fcaj-white);
+}
+.fcaj-name {
+  margin: 0;
+  font-family: var(--fcaj-font);
+  font-weight: 700;
+  font-size: 40px;
+  color: var(--fcaj-orange);
+}
+.fcaj-role {
+  margin: 0;
+  font-family: var(--fcaj-font);
+  font-weight: 400;
+  font-size: 28px;
+  line-height: 1.3;
+  color: var(--fcaj-white);
+}
+
+/* Footer: logo at x 48, copyright at x 324, page number on the right, as in the source. */
+.fcaj-foot {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 97px;
+  z-index: 4;
+  pointer-events: none;
+  transform: translateY(var(--fcaj-foot-drop));
+}
+/* The logo is a CSS background, not an <img>: the same <img> repeated on every slide trips the duplicate_media_discovery_risk lint warning. */
+.fcaj-logo {
+  position: absolute;
+  left: 48px;
+  top: 0;
+  width: 250px;
+  height: 62px;
+  background: left center / contain no-repeat; /* logo image set by the deck (assets/theme/logo.png) */
+}
+.fcaj-copy {
+  position: absolute;
+  left: 324px;
+  top: 12px;
+  margin: 0;
+  font-family: var(--fcaj-font);
+  font-size: 14px;
+  line-height: 18px;
+  color: var(--fcaj-white);
+  white-space: nowrap;
+}
+.fcaj-page {
+  position: absolute;
+  right: 54px;
+  top: 12px;
+  margin: 0;
+  font-family: var(--fcaj-font);
+  font-size: 20px;
+  line-height: 24px;
+  color: var(--fcaj-white);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Content area between header and footer. */
+.fcaj-body {
+  position: absolute;
+  left: 96px;
+  right: 96px;
+  top: var(--fcaj-body-top);
+  bottom: var(--fcaj-body-bottom);
+  z-index: 2;
+}
+
+/* Cover and closing block: display line, then the presenter name and role further down, as on the source cover. */
+.fcaj-cover {
+  position: absolute;
+  left: 120px;
+  top: 300px;
+  width: 1200px;
+  z-index: 2;
+}
+.fcaj-cover .fcaj-who {
+  margin-top: 220px;
+}
+
+/* Closing QR codes: navy modules on a white tile with a quiet zone, which phone cameras read more reliably than inverted codes. */
+.fcaj-qr-row {
+  position: absolute;
+  right: 96px;
+  bottom: 140px;
+  display: flex;
+  gap: 40px;
+  z-index: 2;
+}
+.fcaj-qr {
+  margin: 0;
+  text-align: center;
+  font-family: var(--fcaj-font);
+  font-size: 24px;
+  color: var(--fcaj-white);
+}
+.fcaj-qr svg {
+  display: block;
+  width: 240px;
+  height: 240px;
+  border-radius: 12px;
+  margin-bottom: 12px;
+}

@@ -1,0 +1,15 @@
+{
+  "name": "cloudops-deck",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node slide/src/build.mjs",
+    "check": "hyperframes check slide --json",
+    "present": "hyperframes present slide --port 4400",
+    "site": "node scripts/build-pages.mjs"
+  },
+  "dependencies": {
+    "gsap": "^3.15.1",
+    "hyperframes": "^0.10.35"
+  }
+}

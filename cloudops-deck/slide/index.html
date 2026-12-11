@@ -1,0 +1,870 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CloudOps: Enterprise in Action — From secure code to safe release</title>
+<link rel="stylesheet" href="assets/fcaj/theme.css">
+<link rel="stylesheet" href="assets/deck.css">
+<script src="assets/vendor/gsap.min.js"></script>
+</head>
+<body>
+<script type="application/hyperframes-slideshow+json">
+{
+  "slides": [
+    {
+      "sceneId": "s01",
+      "fragments": [
+        1.3
+      ],
+      "notes": "(0:30) Hi everyone. For about the next 20 minutes we'll look at how large companies run the cloud safely, from writing code to a feature reaching users. There are 9 quick quizzes along the way, so get ready to raise your hands."
+    },
+    {
+      "sceneId": "s02",
+      "fragments": [
+        2.8,
+        3.45
+      ],
+      "notes": "(1:00) Ask the audience and pause for 3 seconds. A large company has hundreds of teams deploying many times a day, all on the same cloud platform. One careless team can affect everyone. Today we look for the answer."
+    },
+    {
+      "sceneId": "s03",
+      "fragments": [
+        5.025,
+        5.675,
+        6.325
+      ],
+      "notes": "(1:30) Tell it as a story: Friday afternoon, a team pushes an update. It's a made-up scenario, but a very familiar one. The three breaking points match the three questions we answer later: build safely, deploy safely, release safely."
+    },
+    {
+      "sceneId": "s04",
+      "fragments": [
+        8.29
+      ],
+      "notes": "(0:30) Four stages, each ending with multiple-choice quizzes (stage C has three). How to play: I read the question, you raise your hand for A, B, C or D, then I click to show the answer."
+    },
+    {
+      "sceneId": "s05",
+      "fragments": [
+        9.8,
+        10.45
+      ],
+      "notes": "(1:00) A short definition with three keywords: continuous (not a one-off), automated (not clicking through everything by hand), and under control (who does what, what it costs, whether it's safe). At enterprise scale the hard part is standardising this for hundreds of teams."
+    },
+    {
+      "sceneId": "s06",
+      "fragments": [
+        12.115,
+        12.855
+      ],
+      "notes": "(2:00) Go quickly through the six areas, one sentence each. Stress that they aren't separate: an owner tag (governance) tells cost management who is spending, and good monitoring helps incident response catch problems early. Two quizzes follow."
+    },
+    {
+      "sceneId": "s07",
+      "fragments": [
+        14.775,
+        15.625
+      ],
+      "notes": "(0:45) Read the question, give 10 seconds, count the hands for each answer. Click to show answer B."
+    },
+    {
+      "sceneId": "s08",
+      "fragments": [
+        17.525,
+        18.375
+      ],
+      "notes": "(0:45) People often confuse this with Provisioning. Explain: Provisioning is the act of creating resources; rules about where they may be created and what they must carry are Governance."
+    },
+    {
+      "sceneId": "s09",
+      "fragments": [
+        20.175,
+        20.925,
+        21.675
+      ],
+      "notes": "(1:00) This is the backbone of the rest of the talk. Back to the Friday story: the three breaking points are exactly these three questions. In each stage we'll see how a tool answers its question."
+    },
+    {
+      "sceneId": "s10",
+      "fragments": [
+        23.425,
+        24.075
+      ],
+      "notes": "(1:00) Most of the code in a modern application comes from open-source libraries, so scanning dependencies matters most. Four things: code, dependencies, container images, IaC."
+    },
+    {
+      "sceneId": "s11",
+      "fragments": [
+        25.86,
+        26.96,
+        28.01
+      ],
+      "notes": "(1:00) Shift-left means moving security checks to the left on the timeline, so earlier. The three orange points are where Snyk can stop a problem. The red one is production, where fixing a bug costs the most."
+    },
+    {
+      "sceneId": "s12",
+      "fragments": [
+        30.06,
+        30.71,
+        32.25,
+        32.9
+      ],
+      "notes": "(1:30) Zoom out to the whole development life cycle: plan, code, build, test, release, deploy, operate, monitor. (Click) The traditional way: security is one big check at the end, just before production. A problem found there sends you back to the start. (Click) Shift-left moves that work to the left: every phase gets a small security layer, from threat modeling while planning, Snyk in the IDE, library and container scans in the build, to alerts on new CVEs once it's running. (Click) Shift-left doesn't drop the final check; it adds checks early."
+    },
+    {
+      "sceneId": "s13",
+      "fragments": [
+        34.775,
+        35.625
+      ],
+      "notes": "(0:45) An easy warm-up. If most people get it right, praise them and move on."
+    },
+    {
+      "sceneId": "s14",
+      "fragments": [
+        37.525,
+        38.375
+      ],
+      "notes": "(0:45) Answers A and D are things people really do, so you can joke a little. Stress that scanning without fixing is useless."
+    },
+    {
+      "sceneId": "s15",
+      "fragments": [
+        40.215,
+        41.565,
+        42.115,
+        43.515
+      ],
+      "notes": "(1:30) The name \"canary\" comes from miners taking canaries into the mine to detect toxic gas early. Rolling: cheap, but rollback is slow. Blue/green: instant rollback, but double the infrastructure during the switch. Canary: the smallest risk, but it needs good monitoring to know when to send more traffic."
+    },
+    {
+      "sceneId": "s16",
+      "fragments": [
+        45.35,
+        46
+      ],
+      "notes": "(1:00) There is no single best strategy. Link back to part A: Monitoring and Incident response are what make these strategies work."
+    },
+    {
+      "sceneId": "s17",
+      "fragments": [
+        47.8,
+        48.6,
+        49.75,
+        50.65
+      ],
+      "notes": "(1:00) There's a fourth way, the one the other three exist to avoid: Big Bang, replacing everything at once. (Click) Every instance moves to the new version at the same moment. (Click) If the new version has a bug, it hits 100% of users immediately. (Click) Going back means redeploying the old version everywhere, which takes time exactly when everyone is affected. This is breaking point 02 from our Friday story."
+    },
+    {
+      "sceneId": "s18",
+      "fragments": [
+        52.525,
+        53.375
+      ],
+      "notes": "(0:45) Recreate means stopping the whole old version, then starting the new one, with downtime. It's here as a distractor."
+    },
+    {
+      "sceneId": "s19",
+      "fragments": [
+        55.275,
+        56.125
+      ],
+      "notes": "(0:45) You can ask a follow-up: what do you need to run a canary? The expected answer is monitoring, to compare numbers between the old and new versions."
+    },
+    {
+      "sceneId": "s20",
+      "fragments": [
+        58.025,
+        58.875
+      ],
+      "notes": "(0:45) About the Big Bang slide we just saw. Answer B: errors reach every user at once, and going back is one more deploy. A is wrong because Big Bang needs no extra infrastructure; that's the downside of Blue/green."
+    },
+    {
+      "sceneId": "s21",
+      "fragments": [
+        60.525,
+        61.325,
+        61.975
+      ],
+      "notes": "(1:00) This is the most important idea in part D. With feature flags, code can sit in production switched off. Back to Friday: if the feature is behind a flag, one click turns it off."
+    },
+    {
+      "sceneId": "s22",
+      "fragments": [
+        63.675
+      ],
+      "notes": "(1:00) Progressive rollout sounds like canary, but it works at a different level: canary splits traffic between two deployed versions, while a flag splits users within one deployed version. The kill switch is what saves Friday afternoon."
+    },
+    {
+      "sceneId": "s23",
+      "fragments": [
+        65.525,
+        66.375
+      ],
+      "notes": "(0:45) A and C are technically right but much slower. Once the flag is off, the team can fix the bug calmly and turn it back on."
+    },
+    {
+      "sceneId": "s24",
+      "fragments": [
+        68.275,
+        69.125
+      ],
+      "notes": "(0:45) The last quiz. If there's time, ask the audience: does your team deploy and release together, or separately?"
+    },
+    {
+      "sceneId": "s25",
+      "fragments": [
+        71.165
+      ],
+      "notes": "(0:45) Answer the opening question again. Three layers of safety, each one stopping one kind of failure from the Friday story."
+    },
+    {
+      "sceneId": "s26",
+      "fragments": [
+        72.975
+      ],
+      "notes": "(0:15) Thank everyone and invite questions. If you kept score for the quizzes, announce the winner here."
+    }
+  ]
+}
+</script>
+<div id="root" data-composition-id="root" data-root="true" data-start="0" data-duration="73.375" data-width="1920" data-height="1080"></div>
+<div id="s01" class="fcaj scene fcaj--t2" data-composition-id="s01" data-start="0" data-duration="1.75" data-label="Cover" data-width="1920" data-height="1080">
+  <div class="fcaj-bg tbg tbg--cover" id="s01-bg"></div>
+  
+  <div class="cover"><p class="kick">Workshop · CloudOps</p><h1 class="fcaj-display">From secure code to safe release</h1><p class="sub">CloudOps: Enterprise in Action</p></div>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p></footer>
+</div>
+<div id="s02" class="fcaj scene fcaj--t2" data-composition-id="s02" data-start="1.75" data-duration="2.125" data-label="The question" data-width="1920" data-height="1080">
+  <div class="fcaj-bg tbg tbg--section" id="s02-bg"></div>
+  
+  <div class="stmt"><p class="fcaj-kicker">01 · The story</p><p class="big">“How do hundreds of teams safely operate cloud at scale?”</p><p class="t40 vn">Hundreds of teams, one cloud platform. How does nobody break anyone else’s work?</p></div>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">2</p></footer>
+</div>
+<div id="s03" class="fcaj scene fcaj--t1" data-composition-id="s03" data-start="3.875" data-duration="2.875" data-label="Three breaking points" data-width="1920" data-height="1080">
+  <div class="fcaj-bg tbg tbg--plain" id="s03-bg"></div>
+  <header class="fcaj-head"><p class="fcaj-kicker">Scenario · Friday, 5 pm</p><h1 class="fcaj-title">One update, three places it can break</h1></header>
+  <div class="fcaj-body"><div class="row"><div class="card s03-card c1"><span class="num">01</span><p class="t44">A vulnerable library slips into the build</p><p class="t34">Nobody knows: there’s no scanning step.</p><span class="chip">Build?</span></div><div class="card s03-card c2"><span class="num">02</span><p class="t44">The new version hits 100% of users at once</p><p class="t34">Errors show up everywhere, with no way back.</p><span class="chip">Deploy?</span></div><div class="card s03-card c3"><span class="num">03</span><p class="t44">A broken feature that can’t be switched off</p><p class="t34">Turning it off means a full rebuild and redeploy.</p><span class="chip">Release?</span></div></div></div>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">3</p></footer>
+</div>
+<div id="s04" class="fcaj scene fcaj--t1" data-composition-id="s04" data-start="6.75" data-duration="2" data-label="Agenda" data-width="1920" data-height="1080">
+  <div class="fcaj-bg tbg tbg--plain" id="s04-bg"></div>
+  <header class="fcaj-head"><p class="fcaj-kicker">Today</p><h1 class="fcaj-title">Four stages, nine quizzes</h1></header>
+  <div class="fcaj-body"><div class="road"><div class="road-line"></div><div class="stage st1"><div class="dot">A</div><p class="t40">Cloud Ops: 6 operating areas</p><span class="chip chip--ghost">2 quizzes</span></div><div class="stage st2"><div class="dot">B</div><p class="t40">Build safely with Snyk</p><span class="chip chip--ghost">2 quizzes</span></div><div class="stage st3"><div class="dot">C</div><p class="t40">Deploy safely: Rolling, Blue/green, Canary</p><span class="chip chip--ghost">3 quizzes</span></div><div class="stage st4"><div class="dot">D</div><p class="t40">Release safely with LaunchDarkly</p><span class="chip chip--ghost">2 quizzes</span></div></div></div>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">4</p></footer>
+</div>
+<div id="s05" class="fcaj scene fcaj--t2" data-composition-id="s05" data-start="8.75" data-duration="2.125" data-label="What CloudOps is" data-width="1920" data-height="1080">
+  <div class="fcaj-bg tbg tbg--section" id="s05-bg"></div>
+  
+  <div class="stmt"><p class="fcaj-kicker">A · Cloud Ops</p><p class="big">CloudOps is running the cloud <em>continuously, automatically</em> and <em>under control</em>.</p><p class="t40 ex">At enterprise scale, hundreds of teams share one platform, so every team follows the same rules and tools.</p></div>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">5</p></footer>
+</div>
+<div id="s06" class="fcaj scene fcaj--t1" data-composition-id="s06" data-start="10.875" data-duration="2.5" data-label="Six areas" data-width="1920" data-height="1080">
+  <div class="fcaj-bg tbg tbg--plain" id="s06-bg"></div>
+  <header class="fcaj-head"><p class="fcaj-kicker">A · Cloud Ops</p><h1 class="fcaj-title">The six areas of Cloud Ops</h1></header>
+  <div class="fcaj-body"><div class="grid grid3x2"><div class="card tile g1"><div class="bar "></div><p class="t44">Provisioning</p><p class="t34">Create and allocate infrastructure as code, e.g. Terraform.</p></div><div class="card tile g2"><div class="bar "></div><p class="t44">Security</p><p class="t34">Protect infrastructure, applications and data.</p></div><div class="card tile g3"><div class="bar "></div><p class="t44">Governance</p><p class="t34">Policies, permissions and compliance.</p></div><div class="card tile g4"><div class="bar bar--p"></div><p class="t44">Cost management</p><p class="t34">Track who spends what, and optimise costs.</p></div><div class="card tile g5"><div class="bar bar--p"></div><p class="t44">Monitoring</p><p class="t34">Observe systems through metrics, logs and alerts.</p></div><div class="card tile g6"><div class="bar bar--p"></div><p class="t44">Incident response</p><p class="t34">Detect and handle incidents, and learn from them.</p></div></div></div>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">6</p></footer>
+</div>
+<div id="s07" class="fcaj scene fcaj--t2" data-composition-id="s07" data-start="13.375" data-duration="2.75" data-label="Quiz A1" data-width="1920" data-height="1080">
+  <div class="fcaj-bg tbg tbg--plain" id="s07-bg"></div>
+  <header class="fcaj-head"><p class="fcaj-kicker">Quiz · A1 · Cloud Ops</p><h1 class="fcaj-title fcaj-title--long">The platform team uses Terraform to create VPCs, databases and clusters for every team. Which area is this?</h1></header>
+  <div class="fcaj-body"><div class="quiz"><div class="opts"><div class="opt o0"><span class="l">A</span><p class="t40">Monitoring</p></div><div class="opt o1"><span class="l">B</span><p class="t40">Provisioning</p></div><div class="opt o2"><span class="l">C</span><p class="t40">Incident response</p></div><div class="opt o3"><span class="l">D</span><p class="t40">Cost management</p></div></div><div class="why"><span class="ok">✓</span><p class="t40">Answer B. Provisioning creates and allocates infrastructure, here as code (IaC).</p></div></div></div>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">7</p></footer>
+</div>
+<div id="s08" class="fcaj scene fcaj--t2" data-composition-id="s08" data-start="16.125" data-duration="2.75" data-label="Quiz A2" data-width="1920" data-height="1080">
+  <div class="fcaj-bg tbg tbg--plain" id="s08-bg"></div>
+  <header class="fcaj-head"><p class="fcaj-kicker">Quiz · A2 · Cloud Ops</p><h1 class="fcaj-title fcaj-title--long">New rule: every resource needs an owner tag and may only be created in approved regions. Which area is this?</h1></header>
+  <div class="fcaj-body"><div class="quiz"><div class="opts"><div class="opt o0"><span class="l">A</span><p class="t40">Governance</p></div><div class="opt o1"><span class="l">B</span><p class="t40">Monitoring</p></div><div class="opt o2"><span class="l">C</span><p class="t40">Provisioning</p></div><div class="opt o3"><span class="l">D</span><p class="t40">Incident response</p></div></div><div class="why"><span class="ok">✓</span><p class="t40">Answer A. Governance sets policies and checks compliance. The owner tag also lets Cost management see who is spending.</p></div></div></div>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">8</p></footer>
+</div>
+<div id="s09" class="fcaj scene fcaj--t1" data-composition-id="s09" data-start="18.875" data-duration="3.25" data-label="Three questions" data-width="1920" data-height="1080">
+  <div class="fcaj-bg tbg tbg--plain" id="s09-bg"></div>
+  <header class="fcaj-head"><p class="fcaj-kicker">Enterprise in CloudOps</p><h1 class="fcaj-title">Three questions in a row, each with its own answer</h1></header>
+  <div class="fcaj-body"><div class="s09-wrap"><div class="s09-line"></div><div class="s09-cols"><div class="s09-col k1"><div class="pt p1"></div><div class="card"><span class="lab">B · Build</span><p class="t44">Can we build it safely?</p><span class="tool">Snyk</span></div></div><div class="s09-col k2"><div class="pt p2"></div><div class="card"><span class="lab">C · Deploy</span><p class="t44">Can we deploy it safely?</p><span class="tool">Rolling · Blue/green · Canary</span></div></div><div class="s09-col k3"><div class="pt p3"></div><div class="card"><span class="lab">D · Release</span><p class="t44">Can we release it safely?</p><span class="tool">LaunchDarkly</span></div></div></div></div></div>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">9</p></footer>
+</div>
+<div id="s10" class="fcaj scene fcaj--t1" data-composition-id="s10" data-start="22.125" data-duration="2.375" data-label="Snyk scans four things" data-width="1920" data-height="1080">
+  <div class="fcaj-bg tbg tbg--plain" id="s10-bg"></div>
+  <header class="fcaj-head"><p class="fcaj-kicker">B · Can we build it safely?</p><h1 class="fcaj-title">Snyk scans four things before you ship</h1></header>
+  <div class="fcaj-body"><div class="s10-tiles"><div class="grid grid4"><div class="card tile q1"><div class="bar "></div><p class="t44">Code</p><p class="t34">Security flaws in the code you write (SAST).</p></div><div class="card tile q2"><div class="bar "></div><p class="t44">Dependencies</p><p class="t34">Known vulnerabilities (CVEs) in open-source libraries.</p></div><div class="card tile q3"><div class="bar "></div><p class="t44">Container</p><p class="t34">Base images and OS packages in Docker images.</p></div><div class="card tile q4"><div class="bar "></div><p class="t44">IaC</p><p class="t34">Misconfigurations in Terraform and Kubernetes manifests.</p></div></div><div class="scan amb"></div></div><div class="note"><span class="chip">PR</span><p class="t40">When Snyk finds a vulnerability, it points to the fix and can open a pull request to upgrade the version.</p></div></div>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">10</p></footer>
+</div>
+<div id="s11" class="fcaj scene fcaj--t1" data-composition-id="s11" data-start="24.5" data-duration="4" data-label="Catch it early" data-width="1920" data-height="1080">
+  <div class="fcaj-bg tbg tbg--plain" id="s11-bg"></div>
+  <header class="fcaj-head"><p class="fcaj-kicker">B · Shift-left security</p><h1 class="fcaj-title">The earlier you catch it, the cheaper the fix</h1></header>
+  <div class="fcaj-body"><div class="sdlc"><div class="pipe"><i class="pkt amb"></i></div><div class="steps"><div class="step u1"><div class="node"><b>&lt;/&gt;</b><span class="shield sh1">Snyk</span></div><p class="t40">IDE</p><p class="t30">Flags issues while you code</p></div><div class="step u2"><div class="node"><b>PR</b><span class="shield sh2">Snyk</span></div><p class="t40">Pull request</p><p class="t30">Blocks the merge on serious vulnerabilities</p></div><div class="step u3"><div class="node"><b>CI</b><span class="shield sh3">Snyk</span></div><p class="t40">CI build</p><p class="t30">Scans images and IaC</p></div><div class="step u4 step--prod"><div class="node"><b>!</b></div><p class="t40">Production</p><p class="t30">The most expensive place to find a bug</p></div></div>
+<p class="cost-lab cl">Cost to fix</p><div class="cost"><div class="c"><div class="bar b1" style="height:50px"></div></div><div class="c"><div class="bar b2" style="height:90px"></div></div><div class="c"><div class="bar b3" style="height:140px"></div></div><div class="c"><div class="bar b4" style="height:230px"></div></div></div>
+<div class="s11-call"><p class="t40">Snyk sits at the first three points. Goal: vulnerabilities never reach production.</p></div></div></div>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">11</p></footer>
+</div>
+<div id="s12" class="fcaj scene fcaj--t1" data-composition-id="s12" data-start="28.5" data-duration="4.875" data-label="Shift-left in the SDLC" data-width="1920" data-height="1080">
+  <div class="fcaj-bg tbg tbg--plain" id="s12-bg"></div>
+  <header class="fcaj-head"><p class="fcaj-kicker">B · Shift-left security</p><h1 class="fcaj-title">Shift-left: security in every phase of the SDLC</h1></header>
+  <div class="fcaj-body"><div class="sl">
+<div class="sl-phases"><div class="ph ph1">Plan</div><div class="ph ph2">Code</div><div class="ph ph3">Build</div><div class="ph ph4">Test</div><div class="ph ph5">Release</div><div class="ph ph6">Deploy</div><div class="ph ph7">Operate</div><div class="ph ph8">Monitor</div></div>
+<div class="sl-axis"><span>time</span></div>
+<div class="trad"><p class="t34"><b>Traditional:</b> security is one big check at the end</p></div>
+<div class="shl"><span class="shl-head"></span><span class="shl-body"></span><b>Shift left</b></div>
+<div class="sl-layers"><div class="ly ly1">Threat modeling</div><div class="ly ly2">Snyk in the IDE (SAST)</div><div class="ly ly3">Scan libraries and containers</div><div class="ly ly4">Scan IaC, run security tests</div><div class="ly ly5">Block serious vulnerabilities</div><div class="ly ly6">Deploy only scanned images</div><div class="ly ly7">Scan the running config</div><div class="ly ly8">Alert on new CVEs (Snyk monitor)</div></div>
+<div class="sl-call"><p class="t40">Shift-left doesn’t drop the final check: it adds checks early, one layer per phase.</p></div>
+</div></div>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">12</p></footer>
+</div>
+<div id="s13" class="fcaj scene fcaj--t1" data-composition-id="s13" data-start="33.375" data-duration="2.75" data-label="Quiz B1" data-width="1920" data-height="1080">
+  <div class="fcaj-bg tbg tbg--plain" id="s13-bg"></div>
+  <header class="fcaj-head"><p class="fcaj-kicker">Quiz · B1 · Build</p><h1 class="fcaj-title">What does “shift-left security” mean?</h1></header>
+  <div class="fcaj-body"><div class="quiz"><div class="opts"><div class="opt o0"><span class="l">A</span><p class="t40">Move the security team to other work</p></div><div class="opt o1"><span class="l">B</span><p class="t40">Check security as early as possible in development</p></div><div class="opt o2"><span class="l">C</span><p class="t40">Scan only after reaching production</p></div><div class="opt o3"><span class="l">D</span><p class="t40">Skip reviews to ship faster</p></div></div><div class="why"><span class="ok">✓</span><p class="t40">Answer B. “Left” is the start of the process: IDE, pull request, CI.</p></div></div></div>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">13</p></footer>
+</div>
+<div id="s14" class="fcaj scene fcaj--t2" data-composition-id="s14" data-start="36.125" data-duration="2.75" data-label="Quiz B2" data-width="1920" data-height="1080">
+  <div class="fcaj-bg tbg tbg--plain" id="s14-bg"></div>
+  <header class="fcaj-head"><p class="fcaj-kicker">Quiz · B2 · Build</p><h1 class="fcaj-title fcaj-title--long">Snyk reports a critical vulnerability in a library you use, and a fix exists. What should you do?</h1></header>
+  <div class="fcaj-body"><div class="quiz"><div class="opts"><div class="opt o0"><span class="l">A</span><p class="t40">Mute the alert so the pipeline goes green</p></div><div class="opt o1"><span class="l">B</span><p class="t40">Wait for an incident first</p></div><div class="opt o2"><span class="l">C</span><p class="t40">Upgrade to the fixed version, run tests, then merge</p></div><div class="opt o3"><span class="l">D</span><p class="t40">Delete the lockfile to silence the errors</p></div></div><div class="why"><span class="ok">✓</span><p class="t40">Answer C. Snyk can open the upgrade pull request itself, and the pipeline runs the tests as usual.</p></div></div></div>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">14</p></footer>
+</div>
+<div id="s15" class="fcaj scene fcaj--t1" data-composition-id="s15" data-start="38.875" data-duration="5.125" data-label="Three deploy strategies" data-width="1920" data-height="1080">
+  <div class="fcaj-bg tbg tbg--plain" id="s15-bg"></div>
+  <header class="fcaj-head"><p class="fcaj-kicker">C · Can we deploy it safely?</p><h1 class="fcaj-title">Three ways to ship without betting on luck</h1></header>
+  <div class="fcaj-body"><div class="row">
+<div class="strat c1"><p class="t44">Rolling</p><div class="diag"><div class="boxes"><div class="bx r1"></div><div class="bx r2"></div><div class="bx r3"></div><div class="bx r4"></div><div class="bx r5"></div><div class="bx r6"></div></div></div><p class="t30">Replace old instances (blue) with new ones (orange), one by one. Little extra infrastructure.</p></div>
+<div class="strat c2"><p class="t44">Blue/green</p><div class="diag"><div class="users">User</div><div class="arrow arr"></div><div class="bg-rows"><div class="bg-row blue"><span>Blue</span><div class="boxes"><div class="bx"></div><div class="bx"></div><div class="bx"></div></div></div><div class="bg-row gr"><span>Green</span><div class="boxes"><div class="bx bx--g"></div><div class="bx bx--g"></div><div class="bx bx--g"></div></div></div></div></div><p class="t30">Run old (blue) and new (green) side by side, then switch all traffic. If it fails, switch back at once.</p></div>
+<div class="strat c3"><p class="t44">Canary</p><div class="diag"><div class="meter"><i class="mf"></i></div><p class="t30 mt">Traffic: <span class="or">orange</span> = new version · 10% → 40% → 100%</p></div><p class="t30">Send a small share of traffic (orange) to the new version first. If the numbers look good, grow it to 100%.</p></div>
+</div></div>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">15</p></footer>
+</div>
+<div id="s16" class="fcaj scene fcaj--t1" data-composition-id="s16" data-start="44" data-duration="2.5" data-label="Comparison" data-width="1920" data-height="1080">
+  <div class="fcaj-bg tbg tbg--plain" id="s16-bg"></div>
+  <header class="fcaj-head"><p class="fcaj-kicker">C · Comparison</p><h1 class="fcaj-title">Pick a strategy by risk and cost</h1></header>
+  <div class="fcaj-body"><table class="tbl"><thead class="th"><tr><th>Strategy</th><th>Rollback</th><th>Extra infrastructure</th><th>Best when</th></tr></thead><tbody>
+<tr class="tr1"><td>Rolling</td><td>Slow: redeploy the old version</td><td>Little</td><td>Small changes, many instances</td></tr>
+<tr class="tr2"><td>Blue/green</td><td>Instant: switch traffic back to blue</td><td>Double during the switch</td><td>You need rollback within seconds</td></tr>
+<tr class="tr3"><td>Canary</td><td>Fast: pull traffic off the canary</td><td>Little</td><td>Risky changes, good monitoring</td></tr>
+</tbody></table><div class="tbl-note"><p class="t40">All three rely on Monitoring in Cloud Ops: without data, you can’t tell when to roll back.</p></div></div>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">16</p></footer>
+</div>
+<div id="s17" class="fcaj scene fcaj--t1" data-composition-id="s17" data-start="46.5" data-duration="4.625" data-label="Big Bang" data-width="1920" data-height="1080">
+  <div class="fcaj-bg tbg tbg--plain" id="s17-bg"></div>
+  <header class="fcaj-head"><p class="fcaj-kicker">C · One more way</p><h1 class="fcaj-title">Big Bang: replace everything at once, with no way back</h1></header>
+  <div class="fcaj-body"><div class="bb">
+<div class="bb-left"><div class="bb-stack"><div class="bb-grid"><div class="ib i1"></div><div class="ib i2"></div><div class="ib i3"></div><div class="ib i4"></div><div class="ib i5"></div><div class="ib i6"></div></div><div class="bb-grid bb-xs"><span class="x x1">!</span><span class="x x2">!</span><span class="x x3">!</span><span class="x x4">!</span><span class="x x5">!</span><span class="x x6">!</span></div></div><p class="t34">6 instances, all at once</p></div>
+<div class="bb-mid"><span class="chip bb-chip">Deploy 100%</span><div class="bb-shaft"></div></div>
+<div class="bb-right"><p class="t40">Users hitting the error</p><div class="bb-meter"><i class="bb-fill"></i></div><p class="bb-pct">100%</p></div>
+</div>
+<div class="bb-back"><div class="bb-arrow"></div><p class="t40">Rollback = redeploy the old version everywhere, while everyone is hitting the error</p></div></div>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">17</p></footer>
+</div>
+<div id="s18" class="fcaj scene fcaj--t2" data-composition-id="s18" data-start="51.125" data-duration="2.75" data-label="Quiz C1" data-width="1920" data-height="1080">
+  <div class="fcaj-bg tbg tbg--plain" id="s18-bg"></div>
+  <header class="fcaj-head"><p class="fcaj-kicker">Quiz · C1 · Deploy</p><h1 class="fcaj-title fcaj-title--long">Which strategy runs two environments side by side and rolls back by switching traffic back?</h1></header>
+  <div class="fcaj-body"><div class="quiz"><div class="opts"><div class="opt o0"><span class="l">A</span><p class="t40">Rolling</p></div><div class="opt o1"><span class="l">B</span><p class="t40">Canary</p></div><div class="opt o2"><span class="l">C</span><p class="t40">Blue/green</p></div><div class="opt o3"><span class="l">D</span><p class="t40">Recreate (stop everything, then start)</p></div></div><div class="why"><span class="ok">✓</span><p class="t40">Answer C. Blue/green keeps the old version running alongside, so going back is just a traffic switch.</p></div></div></div>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">18</p></footer>
+</div>
+<div id="s19" class="fcaj scene fcaj--t2" data-composition-id="s19" data-start="53.875" data-duration="2.75" data-label="Quiz C2" data-width="1920" data-height="1080">
+  <div class="fcaj-bg tbg tbg--plain" id="s19-bg"></div>
+  <header class="fcaj-head"><p class="fcaj-kicker">Quiz · C2 · Deploy</p><h1 class="fcaj-title fcaj-title--long">You want to try the new version on a few real users, watch the numbers, then expand. Which do you pick?</h1></header>
+  <div class="fcaj-body"><div class="quiz"><div class="opts"><div class="opt o0"><span class="l">A</span><p class="t40">Canary</p></div><div class="opt o1"><span class="l">B</span><p class="t40">Blue/green</p></div><div class="opt o2"><span class="l">C</span><p class="t40">Rolling</p></div><div class="opt o3"><span class="l">D</span><p class="t40">Ship straight to 100% and hope</p></div></div><div class="why"><span class="ok">✓</span><p class="t40">Answer A. Canary opens traffic gradually, so a bug only hits a small group of users.</p></div></div></div>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">19</p></footer>
+</div>
+<div id="s20" class="fcaj scene fcaj--t2" data-composition-id="s20" data-start="56.625" data-duration="2.75" data-label="Quiz C3" data-width="1920" data-height="1080">
+  <div class="fcaj-bg tbg tbg--plain" id="s20-bg"></div>
+  <header class="fcaj-head"><p class="fcaj-kicker">Quiz · C3 · Deploy</p><h1 class="fcaj-title fcaj-title--long">What is the biggest risk of a Big Bang deploy (replacing everything at once)?</h1></header>
+  <div class="fcaj-body"><div class="quiz"><div class="opts"><div class="opt o0"><span class="l">A</span><p class="t40">Double the infrastructure during the switch</p></div><div class="opt o1"><span class="l">B</span><p class="t40">Errors hit every user at once, and going back means redeploying</p></div><div class="opt o2"><span class="l">C</span><p class="t40">Snyk can’t scan it for vulnerabilities</p></div><div class="opt o3"><span class="l">D</span><p class="t40">You need a feature flag before you can deploy</p></div></div><div class="why"><span class="ok">✓</span><p class="t40">Answer B. Big Bang has no small group to try it on first: errors reach 100% of users, and rollback is one more deploy.</p></div></div></div>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">20</p></footer>
+</div>
+<div id="s21" class="fcaj scene fcaj--t1" data-composition-id="s21" data-start="59.375" data-duration="3" data-label="Deploy ≠ Release" data-width="1920" data-height="1080">
+  <div class="fcaj-bg tbg tbg--plain" id="s21-bg"></div>
+  <header class="fcaj-head"><p class="fcaj-kicker">D · Can we release it safely?</p><h1 class="fcaj-title">Deploy ≠ Release</h1></header>
+  <div class="fcaj-body"><div class="dr"><div class="card tile d1"><div class="bar"></div><p class="t44">Deploy</p><p class="t34">Ship code to production. An engineering task that can happen many times a day.</p></div><div class="neq">≠</div><div class="card tile d2"><div class="bar bar--g"></div><p class="t44">Release</p><p class="t34">Let users see the feature. A product decision, switched on or off with a feature flag.</p><div class="toggle"><i class="knob"></i></div></div></div><div class="ld"><p class="t40">LaunchDarkly manages feature flags: turn a feature on by user group or percentage, and off the moment something breaks, with no redeploy.</p></div></div>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">21</p></footer>
+</div>
+<div id="s22" class="fcaj scene fcaj--t1" data-composition-id="s22" data-start="62.375" data-duration="1.75" data-label="Four uses of flags" data-width="1920" data-height="1080">
+  <div class="fcaj-bg tbg tbg--plain" id="s22-bg"></div>
+  <header class="fcaj-head"><p class="fcaj-kicker">D · What feature flags are for</p><h1 class="fcaj-title">Four ways to use feature flags</h1></header>
+  <div class="fcaj-body"><div class="grid grid2x2"><div class="card tile f1"><div class="bar bar--g"></div><p class="t44">Progressive rollout</p><p class="t34">Open up gradually: 1% → 10% → 50% → 100% of users.</p></div><div class="card tile f2"><div class="bar bar--g"></div><p class="t44">Kill switch</p><p class="t34">Turn off a broken feature instantly, no deploy needed.</p></div><div class="card tile f3"><div class="bar bar--g"></div><p class="t44">Targeting</p><p class="t34">Enable it only for beta users, staff or one region.</p></div><div class="card tile f4"><div class="bar bar--g"></div><p class="t44">Experiment</p><p class="t34">Compare two versions (A/B test) with real data.</p></div></div></div>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">22</p></footer>
+</div>
+<div id="s23" class="fcaj scene fcaj--t2" data-composition-id="s23" data-start="64.125" data-duration="2.75" data-label="Quiz D1" data-width="1920" data-height="1080">
+  <div class="fcaj-bg tbg tbg--plain" id="s23-bg"></div>
+  <header class="fcaj-head"><p class="fcaj-kicker">Quiz · D1 · Release</p><h1 class="fcaj-title fcaj-title--long">A new feature is causing errors in production. The code is behind a feature flag. What’s the fastest fix?</h1></header>
+  <div class="fcaj-body"><div class="quiz"><div class="opts"><div class="opt o0"><span class="l">A</span><p class="t40">Revert the commit and rebuild</p></div><div class="opt o1"><span class="l">B</span><p class="t40">Turn the flag off in LaunchDarkly</p></div><div class="opt o2"><span class="l">C</span><p class="t40">Roll back the whole cluster</p></div><div class="opt o3"><span class="l">D</span><p class="t40">Tell users not to press that button</p></div></div><div class="why"><span class="ok">✓</span><p class="t40">Answer B. That’s the kill switch: off in seconds, no rebuild or redeploy.</p></div></div></div>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">23</p></footer>
+</div>
+<div id="s24" class="fcaj scene fcaj--t1" data-composition-id="s24" data-start="66.875" data-duration="2.75" data-label="Quiz D2" data-width="1920" data-height="1080">
+  <div class="fcaj-bg tbg tbg--plain" id="s24-bg"></div>
+  <header class="fcaj-head"><p class="fcaj-kicker">Quiz · D2 · Release</p><h1 class="fcaj-title">Which statement about deploy and release is true?</h1></header>
+  <div class="fcaj-body"><div class="quiz"><div class="opts"><div class="opt o0"><span class="l">A</span><p class="t40">Once deployed, users always see the new feature</p></div><div class="opt o1"><span class="l">B</span><p class="t40">Releasing always needs a new deploy</p></div><div class="opt o2"><span class="l">C</span><p class="t40">Feature flags are only for test environments</p></div><div class="opt o3"><span class="l">D</span><p class="t40">Code can be in production before users see it</p></div></div><div class="why"><span class="ok">✓</span><p class="t40">Answer D. Feature flags separate deploy from release: code ships first, the feature turns on later.</p></div></div></div>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">24</p></footer>
+</div>
+<div id="s25" class="fcaj scene fcaj--t1" data-composition-id="s25" data-start="69.625" data-duration="2" data-label="Summary" data-width="1920" data-height="1080">
+  <div class="fcaj-bg tbg tbg--plain" id="s25-bg"></div>
+  <header class="fcaj-head"><p class="fcaj-kicker">Summary</p><h1 class="fcaj-title">Three questions, three layers of safety</h1></header>
+  <div class="fcaj-body"><div class="board">
+<div class="kt kt--hero t0"><p class="k">6</p><p class="c">Cloud Ops areas under all three layers</p></div>
+<div class="kt t1"><p class="k kb">Snyk</p><p class="c">Build safely</p></div>
+<div class="kt t2"><p class="k kb">4 scans</p><p class="c">code, libraries, containers, IaC</p></div>
+<div class="kt t3"><p class="k kb">Shift-left</p><p class="c">caught in the IDE, PR, CI</p></div>
+<div class="kt t4"><p class="k kd">Rolling</p><p class="c">gradual, little extra infra</p></div>
+<div class="kt t5"><p class="k kd">Blue/green</p><p class="c">instant rollback</p></div>
+<div class="kt t6"><p class="k kd">Canary</p><p class="c">traffic opened gradually</p></div>
+<div class="kt t7"><p class="k kr k--s">LaunchDarkly</p><p class="c">Release safely</p></div>
+<div class="kt t8"><p class="k kr">Kill switch</p><p class="c">off in seconds</p></div>
+<div class="kt t9"><p class="k kr k--s">Deploy ≠ Release</p><p class="c">ship first, switch on later</p></div>
+</div></div>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">25</p></footer>
+</div>
+<div id="s26" class="fcaj scene fcaj--t2" data-composition-id="s26" data-start="71.625" data-duration="1.75" data-label="Thank you" data-width="1920" data-height="1080">
+  <div class="fcaj-bg tbg tbg--cover" id="s26-bg"></div>
+  
+  <div class="cover"><h1 class="fcaj-display fcaj-display--white">Thank you</h1><div class="lines"><span>Build safely.</span><span>Deploy safely.</span><span>Release safely.</span></div><span class="chip qa">Q&amp;A</span></div>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p></footer>
+</div>
+<script>
+window.__timelines = window.__timelines || {};
+// The root clock: the runtime takes the first composition as the deck and its length as the deck length.
+window.__timelines["root"] = gsap.timeline({ paused: true }).to({}, { duration: 73.375 });
+
+// Live motion (slide-motions references/deck/live-motion.md): only in the presented deck, entrances play at real
+// speed up to each hold and ambient loops run. Stills and checks see the plain seek-only composition.
+var live = (function () {
+  try { return window.top !== window && !!window.top.document.querySelector("hyperframes-slideshow"); } catch (e) { return false; }
+})();
+if (live) document.documentElement.classList.add("live");
+var ENTRY_SPEED = 1, STEP_SPEED = 1.5;
+function motionWindow(tl, from, t) {
+  var a = t, b = from;
+  tl.getChildren(false, true, true).forEach(function (c) {
+    var s = c.startTime(), d = c.totalDuration(), e = s + d;
+    if (s <= 0.001 && d >= tl.duration() * 0.9) return;
+    if (e <= from || s >= t) return;
+    a = Math.min(a, Math.max(s, from));
+    b = Math.max(b, Math.min(e, t));
+  });
+  return a < b ? [a, b] : null;
+}
+var current = null;
+window.__live = { tl: {}, current: function () { return current; } };
+function follow(id, tl, t, dur) {
+  if (t <= 0.0005 || t >= dur - 0.0005) { gsap.killTweensOf(tl); tl.time(t); return; }
+  var entering = current !== id;
+  var back = entering && current !== null &&
+    +document.getElementById(id).dataset.start < +document.getElementById(current).dataset.start;
+  current = id;
+  gsap.killTweensOf(tl);
+  var from = entering ? 0 : tl.time();
+  if (back || t <= from) { tl.time(t); return; }
+  var w = motionWindow(tl, from, t);
+  if (!w) { tl.time(t); return; }
+  tl.time(w[0]);
+  gsap.to(tl, { time: w[1], duration: (w[1] - w[0]) / (entering ? ENTRY_SPEED : STEP_SPEED), ease: "none",
+    onComplete: function () { tl.time(t); } });
+}
+function register(id, tl) {
+  if (!live) { window.__timelines[id] = tl; return; }
+  window.__live.tl[id] = tl;
+  var clock = gsap.timeline({ paused: true });
+  clock.to({}, { duration: +document.getElementById(id).dataset.duration });
+  var seek = clock.totalTime;
+  clock.totalTime = function (t) {
+    var r = seek.apply(clock, arguments);
+    if (arguments.length) follow(id, tl, clock.time(), clock.duration());
+    return r;
+  };
+  window.__timelines[id] = clock;
+}
+
+(function () {
+  var id = "s01", tl = gsap.timeline({ paused: true });
+  tl.to({}, { duration: 1.75 }, 0);
+  tl.fromTo("#s01-bg", { scale: 1.05, xPercent: 1 }, { scale: 1, xPercent: 0, duration: 1.75, ease: "sine.out" }, 0);
+  tl.fromTo("#s01 .kick", {"x":-24,"opacity":0}, {"x":0,"opacity":1,"duration":0.5,"ease":"power3.out"}, 0.15);
+  tl.fromTo("#s01 .fcaj-display", {"y":30,"opacity":0}, {"y":0,"opacity":1,"duration":0.7,"ease":"power3.out"}, 0.3);
+  tl.fromTo("#s01 .sub", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 0.65);
+  register(id, tl);
+})();
+(function () {
+  var id = "s02", tl = gsap.timeline({ paused: true });
+  tl.to({}, { duration: 2.125 }, 0);
+  tl.fromTo("#s02-bg", { scale: 1.05, xPercent: 1 }, { scale: 1, xPercent: 0, duration: 2.125, ease: "sine.out" }, 0);
+  tl.fromTo("#s02 .fcaj-kicker", {"x":-24,"opacity":0}, {"x":0,"opacity":1,"duration":0.5,"ease":"power3.out"}, 0.15);
+  tl.fromTo("#s02 .big", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.7,"ease":"power3.out"}, 0.3);
+  tl.fromTo("#s02 .vn", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 1.05);
+  register(id, tl);
+})();
+(function () {
+  var id = "s03", tl = gsap.timeline({ paused: true });
+  tl.to({}, { duration: 2.875 }, 0);
+  tl.fromTo("#s03 .fcaj-kicker", {"x":-24,"opacity":0}, {"x":0,"opacity":1,"duration":0.5,"ease":"power3.out"}, 0.15);
+  tl.fromTo("#s03 .fcaj-title", {"y":24,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 0.3);
+  tl.fromTo("#s03 .c1", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 0.5);
+  tl.fromTo("#s03 .c2", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 1.15);
+  tl.fromTo("#s03 .c3", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 1.8);
+  register(id, tl);
+})();
+(function () {
+  var id = "s04", tl = gsap.timeline({ paused: true });
+  tl.to({}, { duration: 2 }, 0);
+  tl.fromTo("#s04 .fcaj-kicker", {"x":-24,"opacity":0}, {"x":0,"opacity":1,"duration":0.5,"ease":"power3.out"}, 0.15);
+  tl.fromTo("#s04 .fcaj-title", {"y":24,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 0.3);
+  tl.fromTo("#s04 .road-line", {"scaleX":0}, {"scaleX":1,"duration":0.9,"ease":"power2.inOut"}, 0.45);
+  tl.fromTo("#s04 .st1", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.5);
+  tl.fromTo("#s04 .st2", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.68);
+  tl.fromTo("#s04 .st3", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.86);
+  tl.fromTo("#s04 .st4", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 1.04);
+  register(id, tl);
+})();
+(function () {
+  var id = "s05", tl = gsap.timeline({ paused: true });
+  tl.to({}, { duration: 2.125 }, 0);
+  tl.fromTo("#s05-bg", { scale: 1.05, xPercent: 1 }, { scale: 1, xPercent: 0, duration: 2.125, ease: "sine.out" }, 0);
+  tl.fromTo("#s05 .fcaj-kicker", {"x":-24,"opacity":0}, {"x":0,"opacity":1,"duration":0.5,"ease":"power3.out"}, 0.15);
+  tl.fromTo("#s05 .big", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.7,"ease":"power3.out"}, 0.3);
+  tl.fromTo("#s05 .ex", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 1.05);
+  register(id, tl);
+})();
+(function () {
+  var id = "s06", tl = gsap.timeline({ paused: true });
+  tl.to({}, { duration: 2.5 }, 0);
+  tl.fromTo("#s06 .fcaj-kicker", {"x":-24,"opacity":0}, {"x":0,"opacity":1,"duration":0.5,"ease":"power3.out"}, 0.15);
+  tl.fromTo("#s06 .fcaj-title", {"y":24,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 0.3);
+  tl.fromTo("#s06 .g1", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.5);
+  tl.fromTo("#s06 .g2", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.62);
+  tl.fromTo("#s06 .g3", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.74);
+  tl.fromTo("#s06 .g4", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 1.24);
+  tl.fromTo("#s06 .g5", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 1.36);
+  tl.fromTo("#s06 .g6", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 1.48);
+  register(id, tl);
+})();
+(function () {
+  var id = "s07", tl = gsap.timeline({ paused: true });
+  tl.to({}, { duration: 2.75 }, 0);
+  tl.fromTo("#s07 .fcaj-kicker", {"x":-24,"opacity":0}, {"x":0,"opacity":1,"duration":0.5,"ease":"power3.out"}, 0.15);
+  tl.fromTo("#s07 .fcaj-title", {"y":24,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 0.3);
+  tl.fromTo("#s07 .o0", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.5);
+  tl.fromTo("#s07 .o1", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.6);
+  tl.fromTo("#s07 .o2", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.7);
+  tl.fromTo("#s07 .o3", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.8);
+  tl.fromTo("#s07 .o1", {"borderColor":"rgba(255,255,255,0.14)","backgroundColor":"rgba(255,255,255,0.055)"}, {"borderColor":"#3ddc84","backgroundColor":"rgba(61,220,132,0.18)","duration":0.5,"ease":"power3.out"}, 1.4);
+  tl.fromTo("#s07 .o1 .l", {"backgroundColor":"rgba(255,255,255,0.1)","color":"#ffffff"}, {"backgroundColor":"#3ddc84","color":"#08041b","duration":0.5,"ease":"power3.out"}, 1.4);
+  tl.fromTo("#s07 .o0, #s07 .o2, #s07 .o3", {"opacity":1}, {"opacity":0.35,"duration":0.5,"ease":"power3.out"}, 1.4);
+  tl.fromTo("#s07 .why", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 1.65);
+  register(id, tl);
+})();
+(function () {
+  var id = "s08", tl = gsap.timeline({ paused: true });
+  tl.to({}, { duration: 2.75 }, 0);
+  tl.fromTo("#s08 .fcaj-kicker", {"x":-24,"opacity":0}, {"x":0,"opacity":1,"duration":0.5,"ease":"power3.out"}, 0.15);
+  tl.fromTo("#s08 .fcaj-title", {"y":24,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 0.3);
+  tl.fromTo("#s08 .o0", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.5);
+  tl.fromTo("#s08 .o1", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.6);
+  tl.fromTo("#s08 .o2", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.7);
+  tl.fromTo("#s08 .o3", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.8);
+  tl.fromTo("#s08 .o0", {"borderColor":"rgba(255,255,255,0.14)","backgroundColor":"rgba(255,255,255,0.055)"}, {"borderColor":"#3ddc84","backgroundColor":"rgba(61,220,132,0.18)","duration":0.5,"ease":"power3.out"}, 1.4);
+  tl.fromTo("#s08 .o0 .l", {"backgroundColor":"rgba(255,255,255,0.1)","color":"#ffffff"}, {"backgroundColor":"#3ddc84","color":"#08041b","duration":0.5,"ease":"power3.out"}, 1.4);
+  tl.fromTo("#s08 .o1, #s08 .o2, #s08 .o3", {"opacity":1}, {"opacity":0.35,"duration":0.5,"ease":"power3.out"}, 1.4);
+  tl.fromTo("#s08 .why", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 1.65);
+  register(id, tl);
+})();
+(function () {
+  var id = "s09", tl = gsap.timeline({ paused: true });
+  tl.to({}, { duration: 3.25 }, 0);
+  tl.fromTo("#s09 .fcaj-kicker", {"x":-24,"opacity":0}, {"x":0,"opacity":1,"duration":0.5,"ease":"power3.out"}, 0.15);
+  tl.fromTo("#s09 .fcaj-title", {"y":24,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 0.3);
+  tl.fromTo("#s09 .s09-line", {"scaleX":0}, {"scaleX":1,"duration":0.8,"ease":"power2.inOut"}, 0.45);
+  tl.fromTo("#s09 .p1", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.5);
+  tl.fromTo("#s09 .k1 .card", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 0.6);
+  tl.fromTo("#s09 .p2", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 1.3);
+  tl.fromTo("#s09 .k2 .card", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 1.4);
+  tl.fromTo("#s09 .p3", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 2.05);
+  tl.fromTo("#s09 .k3 .card", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 2.15);
+  register(id, tl);
+})();
+(function () {
+  var id = "s10", tl = gsap.timeline({ paused: true });
+  tl.to({}, { duration: 2.375 }, 0);
+  tl.fromTo("#s10 .fcaj-kicker", {"x":-24,"opacity":0}, {"x":0,"opacity":1,"duration":0.5,"ease":"power3.out"}, 0.15);
+  tl.fromTo("#s10 .fcaj-title", {"y":24,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 0.3);
+  tl.fromTo("#s10 .q1", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.5);
+  tl.fromTo("#s10 .q2", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.6);
+  tl.fromTo("#s10 .q3", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.7);
+  tl.fromTo("#s10 .q4", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.8);
+  tl.fromTo("#s10 .note", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 1.3);
+  register(id, tl);
+})();
+(function () {
+  var id = "s11", tl = gsap.timeline({ paused: true });
+  tl.to({}, { duration: 4 }, 0);
+  tl.fromTo("#s11 .fcaj-kicker", {"x":-24,"opacity":0}, {"x":0,"opacity":1,"duration":0.5,"ease":"power3.out"}, 0.15);
+  tl.fromTo("#s11 .fcaj-title", {"y":24,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 0.3);
+  tl.fromTo("#s11 .pipe", {"scaleX":0}, {"scaleX":1,"duration":0.8,"ease":"power2.inOut"}, 0.45);
+  tl.fromTo("#s11 .u1", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.5);
+  tl.fromTo("#s11 .u2", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.62);
+  tl.fromTo("#s11 .u3", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.74);
+  tl.fromTo("#s11 .u4", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.86);
+  tl.fromTo("#s11 .cl", {"opacity":0}, {"opacity":1,"duration":0.4,"ease":"power3.out"}, 1.36);
+  tl.fromTo("#s11 .b1", {"scaleY":0}, {"scaleY":1,"duration":0.5,"ease":"power2.out"}, 1.46);
+  tl.fromTo("#s11 .b2", {"scaleY":0}, {"scaleY":1,"duration":0.5,"ease":"power2.out"}, 1.61);
+  tl.fromTo("#s11 .b3", {"scaleY":0}, {"scaleY":1,"duration":0.5,"ease":"power2.out"}, 1.76);
+  tl.fromTo("#s11 .b4", {"scaleY":0}, {"scaleY":1,"duration":0.5,"ease":"power2.out"}, 1.91);
+  tl.fromTo("#s11 .sh1", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 2.46);
+  tl.fromTo("#s11 .sh2", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 2.61);
+  tl.fromTo("#s11 .sh3", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 2.76);
+  tl.fromTo("#s11 .s11-call", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 2.86);
+  register(id, tl);
+})();
+(function () {
+  var id = "s12", tl = gsap.timeline({ paused: true });
+  tl.to({}, { duration: 4.875 }, 0);
+  tl.fromTo("#s12 .fcaj-kicker", {"x":-24,"opacity":0}, {"x":0,"opacity":1,"duration":0.5,"ease":"power3.out"}, 0.15);
+  tl.fromTo("#s12 .fcaj-title", {"y":24,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 0.3);
+  tl.fromTo("#s12 .sl-axis", {"scaleX":0}, {"scaleX":1,"duration":0.9,"ease":"power2.inOut"}, 0.45);
+  tl.fromTo("#s12 .ph1", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.5);
+  tl.fromTo("#s12 .ph2", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.58);
+  tl.fromTo("#s12 .ph3", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.66);
+  tl.fromTo("#s12 .ph4", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.74);
+  tl.fromTo("#s12 .ph5", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.82);
+  tl.fromTo("#s12 .ph6", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.9);
+  tl.fromTo("#s12 .ph7", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.98);
+  tl.fromTo("#s12 .ph8", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 1.06);
+  tl.fromTo("#s12 .trad", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 1.56);
+  tl.fromTo("#s12 .trad", {"x":0,"opacity":1}, {"x":-500,"opacity":0,"immediateRender":false,"duration":0.6,"ease":"power2.in"}, 2.21);
+  tl.fromTo("#s12 .shl", {"x":360,"opacity":0}, {"x":0,"opacity":1,"duration":0.7,"ease":"power3.out"}, 2.36);
+  tl.fromTo("#s12 .ly1", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 2.66);
+  tl.fromTo("#s12 .ly2", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 2.73);
+  tl.fromTo("#s12 .ly3", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 2.8);
+  tl.fromTo("#s12 .ly4", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 2.87);
+  tl.fromTo("#s12 .ly5", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 2.94);
+  tl.fromTo("#s12 .ly6", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 3.01);
+  tl.fromTo("#s12 .ly7", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 3.08);
+  tl.fromTo("#s12 .ly8", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 3.15);
+  tl.fromTo("#s12 .sl-call", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 3.75);
+  register(id, tl);
+})();
+(function () {
+  var id = "s13", tl = gsap.timeline({ paused: true });
+  tl.to({}, { duration: 2.75 }, 0);
+  tl.fromTo("#s13 .fcaj-kicker", {"x":-24,"opacity":0}, {"x":0,"opacity":1,"duration":0.5,"ease":"power3.out"}, 0.15);
+  tl.fromTo("#s13 .fcaj-title", {"y":24,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 0.3);
+  tl.fromTo("#s13 .o0", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.5);
+  tl.fromTo("#s13 .o1", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.6);
+  tl.fromTo("#s13 .o2", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.7);
+  tl.fromTo("#s13 .o3", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.8);
+  tl.fromTo("#s13 .o1", {"borderColor":"rgba(255,255,255,0.14)","backgroundColor":"rgba(255,255,255,0.055)"}, {"borderColor":"#3ddc84","backgroundColor":"rgba(61,220,132,0.18)","duration":0.5,"ease":"power3.out"}, 1.4);
+  tl.fromTo("#s13 .o1 .l", {"backgroundColor":"rgba(255,255,255,0.1)","color":"#ffffff"}, {"backgroundColor":"#3ddc84","color":"#08041b","duration":0.5,"ease":"power3.out"}, 1.4);
+  tl.fromTo("#s13 .o0, #s13 .o2, #s13 .o3", {"opacity":1}, {"opacity":0.35,"duration":0.5,"ease":"power3.out"}, 1.4);
+  tl.fromTo("#s13 .why", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 1.65);
+  register(id, tl);
+})();
+(function () {
+  var id = "s14", tl = gsap.timeline({ paused: true });
+  tl.to({}, { duration: 2.75 }, 0);
+  tl.fromTo("#s14 .fcaj-kicker", {"x":-24,"opacity":0}, {"x":0,"opacity":1,"duration":0.5,"ease":"power3.out"}, 0.15);
+  tl.fromTo("#s14 .fcaj-title", {"y":24,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 0.3);
+  tl.fromTo("#s14 .o0", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.5);
+  tl.fromTo("#s14 .o1", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.6);
+  tl.fromTo("#s14 .o2", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.7);
+  tl.fromTo("#s14 .o3", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.8);
+  tl.fromTo("#s14 .o2", {"borderColor":"rgba(255,255,255,0.14)","backgroundColor":"rgba(255,255,255,0.055)"}, {"borderColor":"#3ddc84","backgroundColor":"rgba(61,220,132,0.18)","duration":0.5,"ease":"power3.out"}, 1.4);
+  tl.fromTo("#s14 .o2 .l", {"backgroundColor":"rgba(255,255,255,0.1)","color":"#ffffff"}, {"backgroundColor":"#3ddc84","color":"#08041b","duration":0.5,"ease":"power3.out"}, 1.4);
+  tl.fromTo("#s14 .o0, #s14 .o1, #s14 .o3", {"opacity":1}, {"opacity":0.35,"duration":0.5,"ease":"power3.out"}, 1.4);
+  tl.fromTo("#s14 .why", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 1.65);
+  register(id, tl);
+})();
+(function () {
+  var id = "s15", tl = gsap.timeline({ paused: true });
+  tl.to({}, { duration: 5.125 }, 0);
+  tl.fromTo("#s15 .fcaj-kicker", {"x":-24,"opacity":0}, {"x":0,"opacity":1,"duration":0.5,"ease":"power3.out"}, 0.15);
+  tl.fromTo("#s15 .fcaj-title", {"y":24,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 0.3);
+  tl.fromTo("#s15 .c1", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.5);
+  tl.fromTo("#s15 .c2", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.62);
+  tl.fromTo("#s15 .c3", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.74);
+  tl.fromTo("#s15 .r1", {"backgroundColor":"#3b5bdb"}, {"backgroundColor":"#ff9900","duration":0.3,"ease":"power3.out"}, 1.34);
+  tl.fromTo("#s15 .r2", {"backgroundColor":"#3b5bdb"}, {"backgroundColor":"#ff9900","duration":0.3,"ease":"power3.out"}, 1.54);
+  tl.fromTo("#s15 .r3", {"backgroundColor":"#3b5bdb"}, {"backgroundColor":"#ff9900","duration":0.3,"ease":"power3.out"}, 1.74);
+  tl.fromTo("#s15 .r4", {"backgroundColor":"#3b5bdb"}, {"backgroundColor":"#ff9900","duration":0.3,"ease":"power3.out"}, 1.94);
+  tl.fromTo("#s15 .r5", {"backgroundColor":"#3b5bdb"}, {"backgroundColor":"#ff9900","duration":0.3,"ease":"power3.out"}, 2.14);
+  tl.fromTo("#s15 .r6", {"backgroundColor":"#3b5bdb"}, {"backgroundColor":"#ff9900","duration":0.3,"ease":"power3.out"}, 2.34);
+  tl.fromTo("#s15 .arr", {"y":0}, {"y":80,"duration":0.5,"ease":"power2.inOut"}, 2.69);
+  tl.fromTo("#s15 .blue", {"opacity":1}, {"opacity":0.35,"duration":0.5,"ease":"power3.out"}, 2.69);
+  tl.fromTo("#s15 .gr", {"opacity":0.45}, {"opacity":1,"duration":0.5,"ease":"power3.out"}, 2.69);
+  tl.fromTo("#s15 .mf", {"scaleX":0}, {"scaleX":0.1,"duration":0.5,"ease":"power2.out"}, 3.24);
+  tl.fromTo("#s15 .mf", {"scaleX":0.1}, {"scaleX":0.4,"immediateRender":false,"duration":0.6,"ease":"power2.inOut"}, 3.99);
+  register(id, tl);
+})();
+(function () {
+  var id = "s16", tl = gsap.timeline({ paused: true });
+  tl.to({}, { duration: 2.5 }, 0);
+  tl.fromTo("#s16 .fcaj-kicker", {"x":-24,"opacity":0}, {"x":0,"opacity":1,"duration":0.5,"ease":"power3.out"}, 0.15);
+  tl.fromTo("#s16 .fcaj-title", {"y":24,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 0.3);
+  tl.fromTo("#s16 .th", {"opacity":0}, {"opacity":1,"duration":0.4,"ease":"power3.out"}, 0.45);
+  tl.fromTo("#s16 .tr1", {"opacity":0}, {"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.55);
+  tl.fromTo("#s16 .tr2", {"opacity":0}, {"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.7);
+  tl.fromTo("#s16 .tr3", {"opacity":0}, {"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.85);
+  tl.fromTo("#s16 .tbl-note", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 1.35);
+  register(id, tl);
+})();
+(function () {
+  var id = "s17", tl = gsap.timeline({ paused: true });
+  tl.to({}, { duration: 4.625 }, 0);
+  tl.fromTo("#s17 .fcaj-kicker", {"x":-24,"opacity":0}, {"x":0,"opacity":1,"duration":0.5,"ease":"power3.out"}, 0.15);
+  tl.fromTo("#s17 .fcaj-title", {"y":24,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 0.3);
+  tl.fromTo("#s17 .i1", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.5);
+  tl.fromTo("#s17 .i2", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.56);
+  tl.fromTo("#s17 .i3", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.62);
+  tl.fromTo("#s17 .i4", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.68);
+  tl.fromTo("#s17 .i5", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.74);
+  tl.fromTo("#s17 .i6", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.8);
+  tl.fromTo("#s17 .bb-left .t34", {"opacity":0}, {"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.8);
+  tl.fromTo("#s17 .bb-chip", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.45,"ease":"power3.out"}, 1.3);
+  tl.fromTo("#s17 .bb-shaft", {"scaleX":0}, {"scaleX":1,"duration":0.4,"ease":"power3.out"}, 1.4);
+  tl.fromTo("#s17 .ib", {"backgroundColor":"#3b5bdb"}, {"backgroundColor":"#ff9900","duration":0.4,"ease":"power3.out"}, 1.65);
+  tl.fromTo("#s17 .ib", {"backgroundColor":"#ff9900"}, {"backgroundColor":"#dc2626","immediateRender":false,"duration":0.4,"ease":"power3.out"}, 2.1);
+  tl.fromTo("#s17 .x1", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 2.25);
+  tl.fromTo("#s17 .x2", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 2.3);
+  tl.fromTo("#s17 .x3", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 2.35);
+  tl.fromTo("#s17 .x4", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 2.4);
+  tl.fromTo("#s17 .x5", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 2.45);
+  tl.fromTo("#s17 .x6", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 2.5);
+  tl.fromTo("#s17 .bb-right", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.5,"ease":"power3.out"}, 2.4);
+  tl.fromTo("#s17 .bb-fill", {"scaleX":0}, {"scaleX":1,"duration":0.6,"ease":"power2.out"}, 2.6);
+  tl.fromTo("#s17 .bb-arrow", {"scaleX":0}, {"scaleX":1,"duration":0.7,"ease":"power2.inOut"}, 3.25);
+  tl.fromTo("#s17 .bb-back .t40", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 3.55);
+  register(id, tl);
+})();
+(function () {
+  var id = "s18", tl = gsap.timeline({ paused: true });
+  tl.to({}, { duration: 2.75 }, 0);
+  tl.fromTo("#s18 .fcaj-kicker", {"x":-24,"opacity":0}, {"x":0,"opacity":1,"duration":0.5,"ease":"power3.out"}, 0.15);
+  tl.fromTo("#s18 .fcaj-title", {"y":24,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 0.3);
+  tl.fromTo("#s18 .o0", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.5);
+  tl.fromTo("#s18 .o1", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.6);
+  tl.fromTo("#s18 .o2", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.7);
+  tl.fromTo("#s18 .o3", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.8);
+  tl.fromTo("#s18 .o2", {"borderColor":"rgba(255,255,255,0.14)","backgroundColor":"rgba(255,255,255,0.055)"}, {"borderColor":"#3ddc84","backgroundColor":"rgba(61,220,132,0.18)","duration":0.5,"ease":"power3.out"}, 1.4);
+  tl.fromTo("#s18 .o2 .l", {"backgroundColor":"rgba(255,255,255,0.1)","color":"#ffffff"}, {"backgroundColor":"#3ddc84","color":"#08041b","duration":0.5,"ease":"power3.out"}, 1.4);
+  tl.fromTo("#s18 .o0, #s18 .o1, #s18 .o3", {"opacity":1}, {"opacity":0.35,"duration":0.5,"ease":"power3.out"}, 1.4);
+  tl.fromTo("#s18 .why", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 1.65);
+  register(id, tl);
+})();
+(function () {
+  var id = "s19", tl = gsap.timeline({ paused: true });
+  tl.to({}, { duration: 2.75 }, 0);
+  tl.fromTo("#s19 .fcaj-kicker", {"x":-24,"opacity":0}, {"x":0,"opacity":1,"duration":0.5,"ease":"power3.out"}, 0.15);
+  tl.fromTo("#s19 .fcaj-title", {"y":24,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 0.3);
+  tl.fromTo("#s19 .o0", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.5);
+  tl.fromTo("#s19 .o1", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.6);
+  tl.fromTo("#s19 .o2", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.7);
+  tl.fromTo("#s19 .o3", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.8);
+  tl.fromTo("#s19 .o0", {"borderColor":"rgba(255,255,255,0.14)","backgroundColor":"rgba(255,255,255,0.055)"}, {"borderColor":"#3ddc84","backgroundColor":"rgba(61,220,132,0.18)","duration":0.5,"ease":"power3.out"}, 1.4);
+  tl.fromTo("#s19 .o0 .l", {"backgroundColor":"rgba(255,255,255,0.1)","color":"#ffffff"}, {"backgroundColor":"#3ddc84","color":"#08041b","duration":0.5,"ease":"power3.out"}, 1.4);
+  tl.fromTo("#s19 .o1, #s19 .o2, #s19 .o3", {"opacity":1}, {"opacity":0.35,"duration":0.5,"ease":"power3.out"}, 1.4);
+  tl.fromTo("#s19 .why", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 1.65);
+  register(id, tl);
+})();
+(function () {
+  var id = "s20", tl = gsap.timeline({ paused: true });
+  tl.to({}, { duration: 2.75 }, 0);
+  tl.fromTo("#s20 .fcaj-kicker", {"x":-24,"opacity":0}, {"x":0,"opacity":1,"duration":0.5,"ease":"power3.out"}, 0.15);
+  tl.fromTo("#s20 .fcaj-title", {"y":24,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 0.3);
+  tl.fromTo("#s20 .o0", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.5);
+  tl.fromTo("#s20 .o1", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.6);
+  tl.fromTo("#s20 .o2", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.7);
+  tl.fromTo("#s20 .o3", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.8);
+  tl.fromTo("#s20 .o1", {"borderColor":"rgba(255,255,255,0.14)","backgroundColor":"rgba(255,255,255,0.055)"}, {"borderColor":"#3ddc84","backgroundColor":"rgba(61,220,132,0.18)","duration":0.5,"ease":"power3.out"}, 1.4);
+  tl.fromTo("#s20 .o1 .l", {"backgroundColor":"rgba(255,255,255,0.1)","color":"#ffffff"}, {"backgroundColor":"#3ddc84","color":"#08041b","duration":0.5,"ease":"power3.out"}, 1.4);
+  tl.fromTo("#s20 .o0, #s20 .o2, #s20 .o3", {"opacity":1}, {"opacity":0.35,"duration":0.5,"ease":"power3.out"}, 1.4);
+  tl.fromTo("#s20 .why", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 1.65);
+  register(id, tl);
+})();
+(function () {
+  var id = "s21", tl = gsap.timeline({ paused: true });
+  tl.to({}, { duration: 3 }, 0);
+  tl.fromTo("#s21 .fcaj-kicker", {"x":-24,"opacity":0}, {"x":0,"opacity":1,"duration":0.5,"ease":"power3.out"}, 0.15);
+  tl.fromTo("#s21 .fcaj-title", {"y":24,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 0.3);
+  tl.fromTo("#s21 .d1", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 0.5);
+  tl.fromTo("#s21 .neq", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.4,"ease":"power3.out"}, 1.15);
+  tl.fromTo("#s21 .d2", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 1.3);
+  tl.fromTo("#s21 .ld", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 1.95);
+  register(id, tl);
+})();
+(function () {
+  var id = "s22", tl = gsap.timeline({ paused: true });
+  tl.to({}, { duration: 1.75 }, 0);
+  tl.fromTo("#s22 .fcaj-kicker", {"x":-24,"opacity":0}, {"x":0,"opacity":1,"duration":0.5,"ease":"power3.out"}, 0.15);
+  tl.fromTo("#s22 .fcaj-title", {"y":24,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 0.3);
+  tl.fromTo("#s22 .f1", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.5);
+  tl.fromTo("#s22 .f2", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.6);
+  tl.fromTo("#s22 .f3", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.7);
+  tl.fromTo("#s22 .f4", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.8);
+  register(id, tl);
+})();
+(function () {
+  var id = "s23", tl = gsap.timeline({ paused: true });
+  tl.to({}, { duration: 2.75 }, 0);
+  tl.fromTo("#s23 .fcaj-kicker", {"x":-24,"opacity":0}, {"x":0,"opacity":1,"duration":0.5,"ease":"power3.out"}, 0.15);
+  tl.fromTo("#s23 .fcaj-title", {"y":24,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 0.3);
+  tl.fromTo("#s23 .o0", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.5);
+  tl.fromTo("#s23 .o1", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.6);
+  tl.fromTo("#s23 .o2", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.7);
+  tl.fromTo("#s23 .o3", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.8);
+  tl.fromTo("#s23 .o1", {"borderColor":"rgba(255,255,255,0.14)","backgroundColor":"rgba(255,255,255,0.055)"}, {"borderColor":"#3ddc84","backgroundColor":"rgba(61,220,132,0.18)","duration":0.5,"ease":"power3.out"}, 1.4);
+  tl.fromTo("#s23 .o1 .l", {"backgroundColor":"rgba(255,255,255,0.1)","color":"#ffffff"}, {"backgroundColor":"#3ddc84","color":"#08041b","duration":0.5,"ease":"power3.out"}, 1.4);
+  tl.fromTo("#s23 .o0, #s23 .o2, #s23 .o3", {"opacity":1}, {"opacity":0.35,"duration":0.5,"ease":"power3.out"}, 1.4);
+  tl.fromTo("#s23 .why", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 1.65);
+  register(id, tl);
+})();
+(function () {
+  var id = "s24", tl = gsap.timeline({ paused: true });
+  tl.to({}, { duration: 2.75 }, 0);
+  tl.fromTo("#s24 .fcaj-kicker", {"x":-24,"opacity":0}, {"x":0,"opacity":1,"duration":0.5,"ease":"power3.out"}, 0.15);
+  tl.fromTo("#s24 .fcaj-title", {"y":24,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 0.3);
+  tl.fromTo("#s24 .o0", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.5);
+  tl.fromTo("#s24 .o1", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.6);
+  tl.fromTo("#s24 .o2", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.7);
+  tl.fromTo("#s24 .o3", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.8);
+  tl.fromTo("#s24 .o3", {"borderColor":"rgba(255,255,255,0.14)","backgroundColor":"rgba(255,255,255,0.055)"}, {"borderColor":"#3ddc84","backgroundColor":"rgba(61,220,132,0.18)","duration":0.5,"ease":"power3.out"}, 1.4);
+  tl.fromTo("#s24 .o3 .l", {"backgroundColor":"rgba(255,255,255,0.1)","color":"#ffffff"}, {"backgroundColor":"#3ddc84","color":"#08041b","duration":0.5,"ease":"power3.out"}, 1.4);
+  tl.fromTo("#s24 .o0, #s24 .o1, #s24 .o2", {"opacity":1}, {"opacity":0.35,"duration":0.5,"ease":"power3.out"}, 1.4);
+  tl.fromTo("#s24 .why", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 1.65);
+  register(id, tl);
+})();
+(function () {
+  var id = "s25", tl = gsap.timeline({ paused: true });
+  tl.to({}, { duration: 2 }, 0);
+  tl.fromTo("#s25 .fcaj-kicker", {"x":-24,"opacity":0}, {"x":0,"opacity":1,"duration":0.5,"ease":"power3.out"}, 0.15);
+  tl.fromTo("#s25 .fcaj-title", {"y":24,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 0.3);
+  tl.fromTo("#s25 .t0", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.5);
+  tl.fromTo("#s25 .t1", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.56);
+  tl.fromTo("#s25 .t2", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.62);
+  tl.fromTo("#s25 .t3", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.68);
+  tl.fromTo("#s25 .t4", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.74);
+  tl.fromTo("#s25 .t5", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.8);
+  tl.fromTo("#s25 .t6", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.86);
+  tl.fromTo("#s25 .t7", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.92);
+  tl.fromTo("#s25 .t8", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.98);
+  tl.fromTo("#s25 .t9", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 1.04);
+  register(id, tl);
+})();
+(function () {
+  var id = "s26", tl = gsap.timeline({ paused: true });
+  tl.to({}, { duration: 1.75 }, 0);
+  tl.fromTo("#s26-bg", { scale: 1.05, xPercent: 1 }, { scale: 1, xPercent: 0, duration: 1.75, ease: "sine.out" }, 0);
+  tl.fromTo("#s26 .fcaj-display", {"y":30,"opacity":0}, {"y":0,"opacity":1,"duration":0.7,"ease":"power3.out"}, 0.2);
+  tl.fromTo("#s26 .lines", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 0.55);
+  tl.fromTo("#s26 .qa", {"scale":0.92,"opacity":0}, {"scale":1,"opacity":1,"duration":0.45,"ease":"power3.out"}, 0.85);
+  register(id, tl);
+})();
+
+// Ambient loops: started after this script returns, on properties no slide timeline touches.
+if (live) setTimeout(function () {
+  var forever = 9999;
+  // s10
+  gsap.fromTo("#s10 .scan", { x: -160 }, { x: 1728, duration: 2.6, ease: "none", repeat: forever, repeatDelay: 0.8 });
+  // s11
+  gsap.fromTo("#s11 .pkt", { x: -60 }, { x: 1300, duration: 2.4, ease: "none", repeat: forever });
+  // s21
+  gsap.to("#s21 .knob", { x: -60, duration: 0.35, ease: "power2.inOut", repeat: forever, yoyo: true, repeatDelay: 1.6 });
+  gsap.to("#s21 .toggle", { backgroundColor: "#5b5570", duration: 0.35, ease: "power2.inOut", repeat: forever, yoyo: true, repeatDelay: 1.6 });
+}, 0);
+</script>
+<script src="assets/vendor/hyperframe.runtime.min.js"></script>
+</body>
+</html>

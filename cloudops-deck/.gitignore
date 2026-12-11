@@ -1,0 +1,7 @@
+node_modules/
+.hyperframes/
+skills-lock.json
+_site/
+content/**/*.quiz.*
+.claude/settings.local.json
+slide/.hyperframes/
