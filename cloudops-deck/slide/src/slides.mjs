@@ -180,16 +180,60 @@ export const slides = [
       [pop(".p3", 0), up(".k3 .card", 0.1, 0.6)],
     ],
   },
-  // 10 --------------------------------------------------------------------------------------------
+  // 10: what each Snyk scan catches, as small examples ------------------------------------------
   {
-    id: "s10", label: "Snyk scans four things", kicker: "B · Can we build it safely?", title: "Snyk scans four things before you ship", titleLines: 1,
-    html: `<div class="s10-tiles"><div class="grid grid4">${[
-      ["q1", "Code", "Security flaws in the code you write (SAST)."],
-      ["q2", "Dependencies", "Known vulnerabilities (CVEs) in open-source libraries."],
-      ["q3", "Container", "Base images and OS packages in Docker images."],
-      ["q4", "IaC", "Misconfigurations in Terraform and Kubernetes manifests."],
-    ].map(([k, n, d]) => tile(k, n, d)).join("")}</div><div class="scan amb"></div></div><div class="note"><span class="chip">PR</span><p class="t40">When Snyk finds a vulnerability, it points to the fix and can open a pull request to upgrade the version.</p></div>`,
-    beats: [stagger([".q1", ".q2", ".q3", ".q4"], 0.5, 0.1), [up(".note", 0, 0.6)]],
+    id: "s10", label: "Snyk scans four things", kicker: "B · Can we build it safely?", title: "Snyk scans four things before you ship", titleLines: 1, dense: true,
+    html: `<div class="s10-tiles"><div class="grid grid4 sk-grid">
+<div class="card sk q1"><p class="sk-h">Code</p><svg viewBox="0 0 360 250" class="sk-svg">
+  <rect x="0" y="0" width="360" height="196" rx="12" class="cd-bg"/>
+  <rect x="6" y="80" width="348" height="58" rx="6" class="cd-bad"/>
+  <text x="16" y="32" class="cd">app.get('/user', (req) =&gt; {</text>
+  <text x="16" y="60" class="cd">  const id = req.query.id</text>
+  <text x="16" y="102" class="cd">  db.query('SELECT * FROM</text>
+  <text x="16" y="128" class="cd">    users WHERE id=' + id)</text>
+  <text x="16" y="160" class="cd">})</text>
+  <rect x="80" y="210" width="200" height="38" rx="19" class="bd-red"/><text x="180" y="236" class="bd-t">SQL injection</text>
+</svg><p class="sk-c">Flaws in the code you write (SAST).</p></div>
+
+<div class="card sk q2"><p class="sk-h">Dependencies</p><svg viewBox="0 0 360 250" class="sk-svg">
+  <rect x="120" y="6" width="120" height="44" rx="10" class="tr-n"/><text x="180" y="35" class="tr-t">my-app</text>
+  <path d="M180 50 V78 M58 78 H302 M58 78 V104 M180 78 V104 M302 78 V104" class="tr-l"/>
+  <rect x="6" y="104" width="104" height="44" rx="10" class="tr-n"/><text x="58" y="133" class="tr-t">express</text>
+  <rect x="128" y="104" width="104" height="44" rx="10" class="tr-n tr-bad"/><text x="180" y="133" class="tr-t">lodash</text>
+  <rect x="250" y="104" width="104" height="44" rx="10" class="tr-n"/><text x="302" y="133" class="tr-t">axios</text>
+  <text x="58" y="174" class="tr-v tr-ok">✓</text><text x="302" y="174" class="tr-v tr-ok">✓</text>
+  <text x="180" y="174" class="tr-v tr-red lo-old">4.17.15</text><text x="180" y="174" class="tr-v tr-ok lo-new">4.17.21 ✓</text>
+  <g class="lo-cve"><rect x="100" y="210" width="160" height="38" rx="19" class="bd-red"/><text x="180" y="236" class="bd-t">known CVE</text></g>
+</svg><p class="sk-c">Known vulnerabilities in open-source libraries.</p></div>
+
+<div class="card sk q3"><p class="sk-h">Container</p><svg viewBox="0 0 360 250" class="sk-svg">
+  <rect x="40" y="10" width="280" height="50" rx="10" class="ly-app"/><text x="180" y="42" class="tr-t">your app</text>
+  <rect x="30" y="70" width="300" height="50" rx="10" class="ly-mid"/><text x="180" y="102" class="tr-t">node:18 runtime</text>
+  <rect x="20" y="130" width="320" height="62" rx="10" class="ly-base"/><text x="180" y="158" class="tr-t">debian base image</text><text x="180" y="182" class="tr-v tr-red">openssl (outdated)</text>
+  <rect x="80" y="210" width="200" height="38" rx="19" class="bd-red"/><text x="180" y="236" class="bd-t">OS package CVE</text>
+</svg><p class="sk-c">Base images and OS packages in Docker images.</p></div>
+
+<div class="card sk q4"><p class="sk-h">IaC</p><svg viewBox="0 0 360 250" class="sk-svg">
+  <rect x="0" y="0" width="360" height="196" rx="12" class="cd-bg"/>
+  <rect x="6" y="80" width="348" height="34" rx="6" class="cd-bad"/>
+  <text x="16" y="36" class="cd">resource "aws_s3_bucket"</text>
+  <text x="16" y="64" class="cd">  "logs" {</text>
+  <text x="16" y="103" class="cd">  acl = "public-read"</text>
+  <text x="16" y="140" class="cd">}</text>
+  <rect x="70" y="210" width="220" height="38" rx="19" class="bd-red"/><text x="180" y="236" class="bd-t">bucket is public</text>
+</svg><p class="sk-c">Misconfigurations in Terraform and Kubernetes.</p></div>
+</div><div class="scan amb"></div></div>
+<div class="pr"><span class="pr-ic">PR</span><div class="pr-b"><p class="pr-t">Snyk: Upgrade lodash 4.17.15 → 4.17.21</p><p class="pr-s">Fixes 1 known vulnerability · tests pass ✓</p></div><span class="chip pr-m">Ready to merge</span></div>`,
+    beats: [
+      stagger([".q1", ".q2", ".q3", ".q4"], 0.5, 0.1),
+      [
+        up(".pr", 0, 0.55),
+        T(".lo-old", { opacity: 1 }, { opacity: 0 }, 0.35, 0.45),
+        T(".lo-new", { opacity: 0 }, { opacity: 1 }, 0.35, 0.6),
+        T(".lo-cve", { opacity: 1 }, { opacity: 0.25 }, 0.35, 0.6),
+        T(".tr-bad", { stroke: "#f87171" }, { stroke: "#3ddc84" }, 0.35, 0.6),
+      ],
+    ],
     ambient: `gsap.fromTo("#s10 .scan", { x: -160 }, { x: 1728, duration: 2.6, ease: "none", repeat: forever, repeatDelay: 0.8 });`,
   },
   // 11 --------------------------------------------------------------------------------------------
@@ -322,16 +366,57 @@ export const slides = [
     ambient: `gsap.to("#s21 .knob", { x: -60, duration: 0.35, ease: "power2.inOut", repeat: forever, yoyo: true, repeatDelay: 1.6 });
 gsap.to("#s21 .toggle", { backgroundColor: "#5b5570", duration: 0.35, ease: "power2.inOut", repeat: forever, yoyo: true, repeatDelay: 1.6 });`,
   },
-  // 22 --------------------------------------------------------------------------------------------
+  // 22: four uses of feature flags, each shown in action ---------------------------------------
   {
-    id: "s22", label: "Four uses of flags", kicker: "D · What feature flags are for", title: "Four ways to use feature flags", titleLines: 1,
-    html: `<div class="grid grid2x2">${[
-      ["f1", "Progressive rollout", "Open up gradually: 1% → 10% → 50% → 100% of users."],
-      ["f2", "Kill switch", "Turn off a broken feature instantly, no deploy needed."],
-      ["f3", "Targeting", "Enable it only for beta users, staff or one region."],
-      ["f4", "Experiment", "Compare two versions (A/B test) with real data."],
-    ].map(([k, n, d]) => tile(k, n, d, "bar--g")).join("")}</div>`,
-    beats: [stagger([".f1", ".f2", ".f3", ".f4"], 0.5, 0.1)],
+    id: "s22", label: "Four uses of flags", kicker: "D · What feature flags are for", title: "Four ways to use feature flags", titleLines: 1, dense: true,
+    html: `<div class="grid grid2x2 fl-grid">
+<div class="card fl f1"><p class="fl-h">Progressive rollout</p><svg viewBox="0 0 760 170" class="fl-svg">
+  <rect x="20" y="50" width="720" height="48" rx="24" class="rb-track"/>
+  <rect x="20" y="50" width="720" height="48" rx="24" class="rb-fill"/>
+  <g class="rb-ticks"><line x1="27" y1="40" x2="27" y2="108"/><line x1="92" y1="40" x2="92" y2="108"/><line x1="380" y1="40" x2="380" y2="108"/><line x1="740" y1="40" x2="740" y2="108"/></g>
+  <text x="27" y="140" class="fl-s">1%</text><text x="92" y="140" class="fl-s">10%</text><text x="380" y="140" class="fl-s">50%</text><text x="736" y="140" class="fl-s fl-end">100%</text>
+  <text x="20" y="28" class="fl-l">users who see the feature</text>
+</svg><p class="fl-c">Open up gradually, watching the numbers at each step.</p></div>
+
+<div class="card fl f2"><p class="fl-h">Kill switch</p><svg viewBox="0 0 760 170" class="fl-svg">
+  <rect x="20" y="40" width="200" height="96" rx="48" class="ks-track"/>
+  <circle cx="172" cy="88" r="38" class="ks-knob"/>
+  <text x="76" y="100" class="ks-on">ON</text><text x="160" y="100" class="ks-off">OFF</text>
+  <polyline points="290,130 360,122 420,110 470,84 520,58 560,40" class="ks-err"/>
+  <polyline points="560,40 600,118 650,126 720,128" class="ks-drop"/>
+  <text x="440" y="160" class="fl-s">error rate</text>
+  <rect x="600" y="20" width="140" height="40" rx="20" class="bd-red ks-up"/><text x="670" y="47" class="bd-t ks-up">errors ↑</text>
+  <rect x="600" y="20" width="140" height="40" rx="20" class="bd-green ks-ok"/><text x="670" y="47" class="bd-t bd-ink ks-ok">fixed ✓</text>
+</svg><p class="fl-c">Turn a broken feature off in seconds, with no deploy.</p></div>
+
+<div class="card fl f3"><p class="fl-h">Targeting</p><svg viewBox="0 0 760 170" class="fl-svg">
+  <rect x="20" y="20" width="220" height="56" rx="28" class="tg-on"/><text x="130" y="57" class="fl-t">Beta testers ✓</text>
+  <rect x="260" y="20" width="220" height="56" rx="28" class="tg-on"/><text x="370" y="57" class="fl-t">Internal staff ✓</text>
+  <rect x="500" y="20" width="240" height="56" rx="28" class="tg-on"/><text x="620" y="57" class="fl-t">Region: VN ✓</text>
+  <rect x="20" y="98" width="720" height="56" rx="28" class="tg-off"/><text x="380" y="135" class="fl-t fl-dim">Everyone else: off for now</text>
+</svg><p class="fl-c">Turn it on only for chosen groups of users.</p></div>
+
+<div class="card fl f4"><p class="fl-h">Experiment</p><svg viewBox="0 0 760 170" class="fl-svg">
+  <text x="20" y="54" class="fl-l">Variant A</text><rect x="170" y="26" width="560" height="40" rx="10" class="ab-track"/><rect x="170" y="26" width="560" height="40" rx="10" class="ab-a"/>
+  <text x="20" y="124" class="fl-l">Variant B</text><rect x="170" y="96" width="560" height="40" rx="10" class="ab-track"/><rect x="170" y="96" width="560" height="40" rx="10" class="ab-b"/>
+  <text x="170" y="162" class="fl-s fl-start">share of users who complete the checkout</text>
+</svg><p class="fl-c">Compare two versions (A/B test) with real data.</p></div>
+</div>`,
+    beats: [
+      [...stagger([".f1", ".f2", ".f3", ".f4"], 0.5, 0.1), T(".rb-fill", { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 0.01, transformOrigin: "0% 50%" }, 0.3, 0.9), T(".ab-a", { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 0.5, transformOrigin: "0% 50%" }, 0.6, 0.9, "power2.out"), T(".ab-b", { scaleX: 0, transformOrigin: "0% 50%" }, { scaleX: 0.5, transformOrigin: "0% 50%" }, 0.6, 0.9, "power2.out")],
+      [
+        T(".rb-fill", { scaleX: 0.01, transformOrigin: "0% 50%" }, { scaleX: 0.1, transformOrigin: "0% 50%", immediateRender: false }, 0.45, 0, "power2.out"),
+        T(".rb-fill", { scaleX: 0.1, transformOrigin: "0% 50%" }, { scaleX: 0.5, transformOrigin: "0% 50%", immediateRender: false }, 0.6, 0.55, "power2.inOut"),
+        T(".ks-knob", { x: 0 }, { x: -104 }, 0.4, 0, "power2.inOut"),
+        T(".ks-track", { fill: "#3ddc84" }, { fill: "#4a4560" }, 0.4, 0),
+        T(".ks-on", { opacity: 1 }, { opacity: 0 }, 0.2, 0),
+        T(".ks-off", { opacity: 0 }, { opacity: 1 }, 0.25, 0.2),
+        T(".ks-drop", { strokeDashoffset: 320 }, { strokeDashoffset: 0 }, 0.6, 0.3),
+        T(".ks-up", { opacity: 1 }, { opacity: 0 }, 0.25, 0.5),
+        T(".ks-ok", { opacity: 0 }, { opacity: 1 }, 0.3, 0.7),
+        T(".ab-b", { scaleX: 0.5, transformOrigin: "0% 50%" }, { scaleX: 0.68, transformOrigin: "0% 50%", immediateRender: false }, 0.6, 0.2, "power2.out"),
+      ],
+    ],
   },
   // 23, 24 ----------------------------------------------------------------------------------------
   quiz({

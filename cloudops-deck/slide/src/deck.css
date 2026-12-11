@@ -257,3 +257,60 @@ html, body { margin: 0; background: var(--ink); }
 .sv-ping { fill: none; stroke: #dc2626; stroke-width: 3; transform-box: fill-box; transform-origin: center; }
 .sv-page { fill: rgba(220, 38, 38, 0.16); stroke: #dc2626; stroke-width: 3; }
 .pv-r1, .pv-r2, .pv-r3 { transform-box: fill-box; transform-origin: center; }
+
+/* s10: what each Snyk scan catches */
+.sk-grid { height: auto; }
+.sk { display: flex; flex-direction: column; gap: 10px; padding: 22px 24px; height: 560px; }
+.sk-h { margin: 0; font-size: 38px; font-weight: 700; }
+.sk-svg { width: 100%; flex: 1; min-height: 0; }
+.sk-c { margin: 0; font-size: 26px; line-height: 1.3; color: var(--muted); }
+.cd-bg { fill: rgba(0, 0, 0, 0.4); stroke: rgba(255, 255, 255, 0.12); }
+.cd-bad { fill: rgba(220, 38, 38, 0.28); }
+.cd { fill: #e6e3f2; font-family: "JetBrains Mono", "IBM Plex Mono", Consolas, monospace; font-size: 17px; white-space: pre; }
+.bd-red { fill: #dc2626; }
+.bd-green { fill: var(--green); }
+.bd-t { fill: #fff; font-size: 19px; font-weight: 700; text-anchor: middle; }
+.bd-ink { fill: #08041b; }
+.tr-n { fill: rgba(255, 255, 255, 0.08); stroke: rgba(255, 255, 255, 0.35); stroke-width: 2; }
+.tr-bad { stroke: #f87171; stroke-width: 3; }
+.tr-l { fill: none; stroke: rgba(255, 255, 255, 0.35); stroke-width: 2; }
+.tr-t { fill: #fff; font-size: 20px; font-weight: 700; text-anchor: middle; }
+.tr-v { font-size: 19px; font-weight: 700; text-anchor: middle; }
+.tr-ok { fill: var(--green); }
+.tr-red { fill: #f87171; }
+.ly-app { fill: rgba(255, 153, 0, 0.3); stroke: var(--orange); stroke-width: 2; }
+.ly-mid { fill: rgba(167, 139, 250, 0.25); stroke: var(--purple); stroke-width: 2; }
+.ly-base { fill: rgba(255, 255, 255, 0.08); stroke: #f87171; stroke-width: 3; }
+.pr { margin-top: 36px; display: flex; align-items: center; gap: 28px; padding: 22px 32px; border-radius: 20px; background: rgba(61, 220, 132, 0.1); border: 2px solid var(--green); }
+.pr-ic { flex: none; width: 72px; height: 72px; border-radius: 50%; background: var(--green); color: var(--ink); font-size: 28px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.pr-b { flex: 1; }
+.pr-t { margin: 0; font-size: 36px; font-weight: 700; }
+.pr-s { margin: 4px 0 0; font-size: 26px; color: var(--muted); }
+.pr-m { background: var(--green); }
+
+/* s22: feature flags in action */
+.fl-grid { gap: 24px; }
+.fl { display: flex; flex-direction: column; gap: 8px; padding: 20px 28px; min-height: 0; }
+.fl-h { margin: 0; font-size: 36px; font-weight: 700; }
+.fl-svg { width: 100%; flex: 1; min-height: 0; }
+.fl-c { margin: 0; font-size: 26px; color: var(--muted); }
+.fl-s { fill: var(--muted); font-size: 22px; text-anchor: middle; }
+.fl-end { text-anchor: end; }
+.fl-start { text-anchor: start; }
+.fl-l { fill: #fff; font-size: 24px; font-weight: 700; }
+.fl-t { fill: #fff; font-size: 24px; font-weight: 700; text-anchor: middle; }
+.fl-dim { fill: rgba(255, 255, 255, 0.45); }
+.rb-track { fill: rgba(255, 255, 255, 0.08); }
+.rb-fill { fill: var(--green); }
+.rb-ticks line { stroke: rgba(255, 255, 255, 0.4); stroke-width: 2; stroke-dasharray: 4 4; }
+.ks-track { fill: #3ddc84; }
+.ks-knob { fill: #fff; }
+.ks-on, .ks-off { fill: #08041b; font-size: 30px; font-weight: 700; text-anchor: middle; }
+.ks-off { fill: #fff; }
+.ks-err { fill: none; stroke: #f87171; stroke-width: 4; stroke-linejoin: round; }
+.ks-drop { fill: none; stroke: var(--green); stroke-width: 4; stroke-linejoin: round; stroke-dasharray: 320; }
+.tg-on { fill: rgba(61, 220, 132, 0.16); stroke: var(--green); stroke-width: 2; }
+.tg-off { fill: rgba(255, 255, 255, 0.04); stroke: rgba(255, 255, 255, 0.2); stroke-width: 2; stroke-dasharray: 8 6; }
+.ab-track { fill: rgba(255, 255, 255, 0.06); }
+.ab-a { fill: var(--purple); }
+.ab-b { fill: var(--orange); }
