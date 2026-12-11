@@ -5,7 +5,7 @@
 | Event | CloudOps workshop, AWS First Cloud AI Journey (FCAJ) |
 | Audience | Students and engineers new to running cloud operations |
 | Talk duration | About 20–25 minutes (from the presenter's notes); hands-up A/B/C/D quizzes |
-| Slide count | 26 |
+| Slide count | 27 |
 | Language | English |
 | Source | Google Slides "CloudOps Enterprise in Action": content, speaker notes and two NOTE slides |
 | Accepted outline round | Round 1 (approved 2026-12-12); round 2 adds the two NOTE slides and switches to English |
@@ -50,7 +50,8 @@ Hundreds of teams run one cloud safely with three layers:
 | 3 | Open | One update, three places it can break | Build? · Deploy? · Release? | 3 cards | 1.5 |
 | 4 | Open | Four stages, nine quizzes | A · B · C (3 quizzes) · D | Agenda | 0.5 |
 | 5 | A | CloudOps is running the cloud continuously, automatically and under control | One standard for hundreds of teams | Definition | 1 |
-| 6 | A | The six areas of Cloud Ops | 6 areas | 6 tiles | 2 |
+| 6 | A | The six areas of Cloud Ops | 6 areas | 6 tiles | 1.5 |
+| 6b | A | What the six areas look like on AWS | Terraform · IAM · SCP + tags · Cost Explorer + Budgets · CloudWatch alarm · on-call runbook | 6 mini diagrams, links between areas | 1.5 |
 | 7 | A | Quiz A1 | Answer B, Provisioning | Quiz | 0.75 |
 | 8 | A | Quiz A2 | Answer A, Governance | Quiz | 0.75 |
 | 9 | Bridge | Three questions in a row, each with its own answer | Snyk · Rolling/Blue-green/Canary · LaunchDarkly | 3 columns | 1 |
@@ -75,6 +76,7 @@ Hundreds of teams run one cloud safely with three layers:
 ## Outline rounds
 
 - Round 1 (approved 2026-12-12): built from the Google Slides deck; each quiz's question and answer merged into one slide; a Big Bang quiz added.
+- Round 3 (requested 2026-12-12): an AWS example per Cloud Ops area, as diagrams, on a new slide after the six areas (slide numbers below 6b shift by one in the script).
 - Round 2 (the presenter asked that slides with a NOTE get fuller treatment, and for English): slide 12 shift-left SDLC; slide 17 Big Bang explainer before quiz C3; presenter notes from the source; all text in English.
 
 ## Metaphor table
@@ -94,6 +96,7 @@ Hundreds of teams run one cloud safely with three layers:
 | 5 | Definition on the purple cubes | Sentence · explanation | None |
 | 6 | 6 tiles | 3 tiles · 3 tiles | None |
 | 7, 8, 13, 14, 18, 19, 20, 23, 24 | 2×2 quiz | Question and options · correct answer lit green, others dimmed, explanation | None |
+| 6b | 6 AWS mini diagrams | Provisioning, Security, Governance draw in · Cost, Monitoring, Incident draw in (the error line draws) · the owner tag glows in Governance and Cost, an alarm badge links Monitoring to Incident | The alarm dot pings |
 | 9 | 3 columns, 3 orange dots | Column 1 · 2 · 3 | None |
 | 10 | 4 scan tiles | 4 tiles · auto pull request line | A scan beam sweeps across |
 | 11 | Pipeline IDE → PR → CI build → Production | Pipeline · cost bars rise · Snyk shields on the first three | Packets run along the pipe |
@@ -132,64 +135,67 @@ Hundreds of teams run one cloud safely with three layers:
 ### Slide 6 - The six areas of Cloud Ops
 (2:00) Go quickly through the six areas, one sentence each. Stress that they aren't separate: an owner tag (governance) tells cost management who is spending, and good monitoring helps incident response catch problems early. Two quizzes follow.
 
-### Slide 7 - Quiz A1
+### Slide 7 - What the six areas look like on AWS
+(1:30) Make the six areas concrete with one team's day on AWS. Provisioning: Terraform builds the same VPC, RDS database and EKS cluster for every team. Security: each service gets an IAM role with only the permissions it needs, secrets live in Secrets Manager, GuardDuty watches for odd access. Governance: an SCP blocks regions we haven't approved, and AWS Config flags anything without an owner tag. (Click) Cost management: Cost Explorer splits the bill by that owner tag, and a budget alert tells team-b it's past 80%. Monitoring: a CloudWatch alarm fires when 5xx errors stay above 1% for five minutes. Incident response: that alarm pages the on-call engineer, who follows the runbook, rolls back or turns off a flag, and the team writes a blameless postmortem. (Click) Point at the links: the owner tag from Governance is what makes Cost management work, and the alarm from Monitoring is what starts Incident response. The areas only work together.
+
+### Slide 8 - Quiz A1
 (0:45) Read the question, give 10 seconds, count the hands for each answer. Click to show answer B.
 
-### Slide 8 - Quiz A2
+### Slide 9 - Quiz A2
 (0:45) People often confuse this with Provisioning. Explain: Provisioning is the act of creating resources; rules about where they may be created and what they must carry are Governance.
 
-### Slide 9 - Three questions in a row
+### Slide 10 - Three questions in a row
 (1:00) This is the backbone of the rest of the talk. Back to the Friday story: the three breaking points are exactly these three questions. In each stage we'll see how a tool answers its question.
 
-### Slide 10 - Snyk scans four things before you ship
+### Slide 11 - Snyk scans four things before you ship
 (1:00) Most of the code in a modern application comes from open-source libraries, so scanning dependencies matters most. Four things: code, dependencies, container images, IaC.
 
-### Slide 11 - The earlier you catch it, the cheaper the fix
+### Slide 12 - The earlier you catch it, the cheaper the fix
 (1:00) Shift-left means moving security checks to the left on the timeline, so earlier. The three orange points are where Snyk can stop a problem. The red one is production, where fixing a bug costs the most.
 
-### Slide 12 - Shift-left: security in every phase of the SDLC
+### Slide 13 - Shift-left: security in every phase of the SDLC
 (1:30) Zoom out to the whole development life cycle: plan, code, build, test, release, deploy, operate, monitor. (Click) The traditional way: security is one big check at the end, just before production. A problem found there sends you back to the start. (Click) Shift-left moves that work to the left: every phase gets a small security layer, from threat modeling while planning, Snyk in the IDE, library and container scans in the build, to alerts on new CVEs once it's running. (Click) Shift-left doesn't drop the final check; it adds checks early.
 
-### Slide 13 - Quiz B1
+### Slide 14 - Quiz B1
 (0:45) An easy warm-up. If most people get it right, praise them and move on.
 
-### Slide 14 - Quiz B2
+### Slide 15 - Quiz B2
 (0:45) Answers A and D are things people really do, so you can joke a little. Stress that scanning without fixing is useless.
 
-### Slide 15 - Three ways to ship without betting on luck
+### Slide 16 - Three ways to ship without betting on luck
 (1:30) The name "canary" comes from miners taking canaries into the mine to detect toxic gas early. Rolling: cheap, but rollback is slow. Blue/green: instant rollback, but double the infrastructure during the switch. Canary: the smallest risk, but it needs good monitoring to know when to send more traffic.
 
-### Slide 16 - Pick a strategy by risk and cost
+### Slide 17 - Pick a strategy by risk and cost
 (1:00) There is no single best strategy. Link back to part A: Monitoring and Incident response are what make these strategies work.
 
-### Slide 17 - Big Bang: replace everything at once
+### Slide 18 - Big Bang: replace everything at once
 (1:00) There's a fourth way, the one the other three exist to avoid: Big Bang, replacing everything at once. (Click) Every instance moves to the new version at the same moment. (Click) If the new version has a bug, it hits 100% of users immediately. (Click) Going back means redeploying the old version everywhere, which takes time exactly when everyone is affected. This is breaking point 02 from our Friday story.
 
-### Slide 18 - Quiz C1
+### Slide 19 - Quiz C1
 (0:45) Recreate means stopping the whole old version, then starting the new one, with downtime. It's here as a distractor.
 
-### Slide 19 - Quiz C2
+### Slide 20 - Quiz C2
 (0:45) You can ask a follow-up: what do you need to run a canary? The expected answer is monitoring, to compare numbers between the old and new versions.
 
-### Slide 20 - Quiz C3
+### Slide 21 - Quiz C3
 (0:45) About the Big Bang slide we just saw. Answer B: errors reach every user at once, and going back is one more deploy. A is wrong because Big Bang needs no extra infrastructure; that's the downside of Blue/green.
 
-### Slide 21 - Deploy ≠ Release
+### Slide 22 - Deploy ≠ Release
 (1:00) This is the most important idea in part D. With feature flags, code can sit in production switched off. Back to Friday: if the feature is behind a flag, one click turns it off.
 
-### Slide 22 - Four ways to use feature flags
+### Slide 23 - Four ways to use feature flags
 (1:00) Progressive rollout sounds like canary, but it works at a different level: canary splits traffic between two deployed versions, while a flag splits users within one deployed version. The kill switch is what saves Friday afternoon.
 
-### Slide 23 - Quiz D1
+### Slide 24 - Quiz D1
 (0:45) A and C are technically right but much slower. Once the flag is off, the team can fix the bug calmly and turn it back on.
 
-### Slide 24 - Quiz D2
+### Slide 25 - Quiz D2
 (0:45) The last quiz. If there's time, ask the audience: does your team deploy and release together, or separately?
 
-### Slide 25 - Three questions, three layers of safety
+### Slide 26 - Three questions, three layers of safety
 (0:45) Answer the opening question again. Three layers of safety, each one stopping one kind of failure from the Friday story.
 
-### Slide 26 - Thank you
+### Slide 27 - Thank you
 (0:15) Thank everyone and invite questions. If you kept score for the quizzes, announce the winner here.
 
 ## Verified figures

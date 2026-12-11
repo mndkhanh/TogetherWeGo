@@ -83,6 +83,76 @@ export const slides = [
     ].map(([k, n, d], i) => tile(k, n, d, i > 2 ? "bar--p" : "")).join("")}</div>`,
     beats: [stagger([".g1", ".g2", ".g3"], 0.5, 0.12), stagger([".g4", ".g5", ".g6"], 0, 0.12)],
   },
+  // 6b: an AWS example per area, as diagrams ---------------------------------------------------
+  {
+    id: "s06b", label: "Six areas on AWS", kicker: "A · Cloud Ops in practice", title: "What the six areas look like on AWS", titleLines: 1, dense: true,
+    html: `<div class="ex-wrap"><div class="ex-grid">
+<div class="ex e1"><p class="ex-h"><i class="dotc"></i>Provisioning</p><svg viewBox="0 0 500 180" class="ex-svg">
+  <rect x="10" y="30" width="112" height="124" rx="12" class="sv-file"/><text x="66" y="62" class="sv-t">main.tf</text>
+  <rect x="30" y="82" width="72" height="7" rx="3" class="sv-line"/><rect x="30" y="100" width="56" height="7" rx="3" class="sv-line"/><rect x="30" y="118" width="64" height="7" rx="3" class="sv-line"/>
+  <g class="pv-arr"><line x1="134" y1="92" x2="196" y2="92" class="sv-arrow"/><polygon points="196,82 214,92 196,102" class="sv-head"/></g>
+  <g class="pv-r1"><rect x="226" y="56" width="80" height="72" rx="12" class="sv-res"/><text x="266" y="100" class="sv-b">VPC</text></g>
+  <g class="pv-r2"><rect x="316" y="56" width="80" height="72" rx="12" class="sv-res"/><text x="356" y="100" class="sv-b">RDS</text></g>
+  <g class="pv-r3"><rect x="406" y="56" width="80" height="72" rx="12" class="sv-res"/><text x="446" y="100" class="sv-b">EKS</text></g>
+  <text x="356" y="160" class="sv-s">every team, same setup</text>
+</svg><p class="ex-c">Terraform builds the same VPC, database and cluster for every team, in minutes.</p></div>
+
+<div class="ex e2"><p class="ex-h"><i class="dotc"></i>Security</p><svg viewBox="0 0 500 180" class="ex-svg">
+  <rect x="6" y="62" width="112" height="60" rx="12" class="sv-res"/><text x="62" y="98" class="sv-t sv-m">orders-svc</text>
+  <line x1="118" y1="92" x2="160" y2="92" class="sv-arrow"/>
+  <circle cx="196" cy="92" r="36" class="sv-iam"/><text x="196" y="99" class="sv-b">IAM</text>
+  <line x1="232" y1="92" x2="268" y2="92" class="sv-arrow"/><polygon points="266,83 282,92 266,101" class="sv-head"/>
+  <rect x="284" y="62" width="104" height="60" rx="12" class="sv-res"/><text x="336" y="98" class="sv-t sv-m">S3 bucket</text>
+  <text x="336" y="146" class="sv-ok">read only ✓</text>
+  <g class="sc-lock"><path d="M424 80 v-14 a20 20 0 0 1 40 0 v14" class="sv-shackle"/><rect x="414" y="80" width="60" height="50" rx="10" class="sv-lock"/><circle cx="444" cy="102" r="6" fill="#08041b"/><text x="444" y="174" class="sv-s">Secrets Manager</text></g>
+</svg><p class="ex-c">Least-privilege IAM roles, secrets out of the code, GuardDuty alerts on odd access.</p></div>
+
+<div class="ex e3"><p class="ex-h"><i class="dotc"></i>Governance</p><svg viewBox="0 0 500 180" class="ex-svg">
+  <rect x="8" y="22" width="232" height="56" rx="28" class="sv-okc"/><text x="124" y="58" class="sv-t">ap-southeast-1 ✓</text>
+  <g class="gv-no"><rect x="8" y="100" width="232" height="56" rx="28" class="sv-noc"/><text x="124" y="136" class="sv-t sv-dim">us-east-1</text><line x1="58" y1="128" x2="190" y2="128" class="sv-strike"/></g>
+  <text x="124" y="176" class="sv-s">SCP: approved regions only</text>
+  <g class="gv-tag"><polygon points="270,58 300,28 488,28 488,88 300,88" class="sv-tag"/><circle cx="304" cy="58" r="8" fill="#08041b"/><text x="400" y="65" class="sv-t sv-ink">owner: team-a</text></g>
+  <text x="380" y="126" class="sv-s">required on every resource</text>
+  <text x="380" y="152" class="sv-s">AWS Config flags it if missing</text>
+</svg><p class="ex-c">An SCP blocks unapproved regions; AWS Config flags resources with no owner tag.</p></div>
+
+<div class="ex e4"><p class="ex-h"><i class="dotc dotp"></i>Cost management</p><svg viewBox="0 0 500 180" class="ex-svg">
+  <line x1="30" y1="150" x2="330" y2="150" class="sv-axis"/>
+  <rect x="50" y="90" width="64" height="60" rx="6" class="sv-bar"/><rect x="150" y="26" width="64" height="124" rx="6" class="sv-bar sv-over"/><rect x="250" y="100" width="64" height="50" rx="6" class="sv-bar"/>
+  <line x1="30" y1="54" x2="330" y2="54" class="sv-budget"/><text x="334" y="60" class="sv-s sv-l">80% budget</text>
+  <text x="82" y="172" class="sv-s">team-a</text><text x="182" y="172" class="sv-s">team-b</text><text x="282" y="172" class="sv-s">team-c</text>
+  <g class="cs-tag"><polygon points="350,100 370,82 490,82 490,118 370,118" class="sv-tag"/><text x="430" y="106" class="sv-t sv-ink sv-sm">owner tag</text></g>
+  <text x="420" y="146" class="sv-s">groups the bill</text>
+</svg><p class="ex-c">Cost Explorer splits the bill by owner tag; Budgets alerts team-b at 80%.</p></div>
+
+<div class="ex e5"><p class="ex-h"><i class="dotc dotp"></i>Monitoring</p><svg viewBox="0 0 500 180" class="ex-svg">
+  <line x1="20" y1="150" x2="480" y2="150" class="sv-axis"/>
+  <line x1="20" y1="88" x2="480" y2="88" class="sv-thr"/><text x="476" y="80" class="sv-s sv-r sv-end">1% errors</text>
+  <polyline points="20,138 80,132 140,136 200,128 260,134 300,120 330,70 360,40 390,62 420,124 480,130" class="sv-plot"/>
+  <circle cx="360" cy="40" r="22" class="sv-ping amb"/><circle cx="360" cy="40" r="11" class="sv-alarm"/>
+  <text x="250" y="176" class="sv-s">5xx error rate, CloudWatch</text>
+</svg><p class="ex-c">A CloudWatch alarm fires when 5xx errors stay above 1% for 5 minutes.</p></div>
+
+<div class="ex e6"><p class="ex-h"><i class="dotc dotp"></i>Incident response</p><svg viewBox="0 0 500 180" class="ex-svg">
+  <circle cx="58" cy="84" r="46" class="sv-page"/><text x="58" y="80" class="sv-t">Page</text><text x="58" y="104" class="sv-s">on-call</text>
+  <line x1="106" y1="84" x2="146" y2="84" class="sv-arrow"/><polygon points="144,75 160,84 144,93" class="sv-head"/>
+  <rect x="164" y="48" width="140" height="72" rx="12" class="sv-res"/><text x="234" y="92" class="sv-b">Runbook</text>
+  <text x="234" y="146" class="sv-s">roll back / flag off</text>
+  <line x1="304" y1="84" x2="340" y2="84" class="sv-arrow"/><polygon points="338,75 354,84 338,93" class="sv-head"/>
+  <rect x="358" y="48" width="136" height="72" rx="12" class="sv-res"/><text x="426" y="91" class="sv-t sv-m">Postmortem</text>
+  <text x="426" y="146" class="sv-s">blameless review</text>
+</svg><p class="ex-c">On-call is paged, follows the runbook, then writes a blameless postmortem.</p></div>
+</div><span class="ex-link">alarm →</span></div>`,
+    beats: [
+      [...stagger([".e1", ".e2", ".e3"], 0.45, 0.12, up), ...stagger([".pv-r1", ".pv-r2", ".pv-r3"], 0.9, 0.1)],
+      [...stagger([".e4", ".e5", ".e6"], 0, 0.12, up), T(".sv-plot", { strokeDashoffset: 620 }, { strokeDashoffset: 0 }, 0.8, 0.35, "power1.inOut")],
+      [
+        T(".gv-tag, .cs-tag", { scale: 1, filter: "drop-shadow(0 0 0px rgba(255,153,0,0))" }, { scale: 1.08, filter: "drop-shadow(0 0 14px rgba(255,153,0,0.9))" }, 0.5, 0),
+        pop(".ex-link", 0.15, 0.45),
+      ],
+    ],
+    ambient: `gsap.fromTo("#s06b .sv-ping", { scale: 0.6, opacity: 0.9, transformOrigin: "50% 50%" }, { scale: 1.8, opacity: 0, duration: 1.2, ease: "power1.out", repeat: forever });`,
+  },
   // 7, 8 ------------------------------------------------------------------------------------------
   quiz({
     id: "s07", label: "Quiz A1", kicker: "Quiz · A1 · Cloud Ops", lines: 2,

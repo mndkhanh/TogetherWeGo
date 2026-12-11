@@ -212,3 +212,48 @@ html, body { margin: 0; background: var(--ink); }
 /* Ambient-only layers stay hidden in stills (live-motion.md). */
 .amb { display: none; }
 .live .amb { display: block; }
+
+/* s06b: an AWS example per Cloud Ops area, as small diagrams */
+.ex-wrap { position: relative; height: 100%; }
+.ex-grid { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 28px; height: 100%; }
+.ex { box-sizing: border-box; min-height: 0; padding: 20px 26px; border-radius: 22px; background: var(--tile); border: 2px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+.ex-h { margin: 0; display: flex; align-items: center; gap: 14px; font-size: 36px; font-weight: 700; }
+.dotc { width: 16px; height: 16px; border-radius: 50%; background: var(--orange); flex: none; }
+.dotp { background: var(--purple); }
+.ex-svg { width: 100%; flex: 1; min-height: 0; overflow: visible; }
+.ex-c { margin: 0; font-size: 26px; line-height: 1.3; color: var(--muted); }
+.ex-link { position: absolute; left: calc(66.666% - 66px); top: calc(75% - 26px); padding: 8px 18px; border-radius: 999px; background: #dc2626; color: #fff; font-size: 26px; font-weight: 700; z-index: 3; }
+.sv-file { fill: rgba(167, 139, 250, 0.14); stroke: var(--purple); stroke-width: 2; }
+.sv-line { fill: rgba(255, 255, 255, 0.35); }
+.sv-res { fill: rgba(255, 255, 255, 0.08); stroke: rgba(255, 255, 255, 0.35); stroke-width: 2; }
+.sv-arrow { stroke: var(--orange); stroke-width: 4; }
+.sv-head { fill: var(--orange); }
+.sv-t { fill: #fff; font-size: 22px; font-weight: 700; text-anchor: middle; }
+.sv-b { fill: #fff; font-size: 24px; font-weight: 700; text-anchor: middle; }
+.sv-s { fill: var(--muted); font-size: 18px; text-anchor: middle; }
+.sv-sm { font-size: 20px; }
+.sv-m { font-size: 19px; }
+.sv-l { text-anchor: start; }
+.sv-end { text-anchor: end; }
+.sv-r { fill: var(--red); }
+.sv-ink { fill: #08041b; }
+.sv-dim { fill: rgba(255, 255, 255, 0.45); }
+.sv-ok { fill: var(--green); font-size: 20px; font-weight: 700; text-anchor: middle; }
+.sv-iam { fill: rgba(255, 153, 0, 0.15); stroke: var(--orange); stroke-width: 3; }
+.sv-lock { fill: var(--orange); }
+.sv-shackle { fill: none; stroke: var(--orange); stroke-width: 7; }
+.sv-okc { fill: rgba(61, 220, 132, 0.12); stroke: var(--green); stroke-width: 2; }
+.sv-noc { fill: rgba(248, 113, 113, 0.08); stroke: var(--red); stroke-width: 2; }
+.sv-strike { stroke: var(--red); stroke-width: 4; }
+.sv-tag { fill: var(--orange); }
+.gv-tag, .cs-tag { transform-box: fill-box; transform-origin: center; }
+.sv-axis { stroke: rgba(255, 255, 255, 0.35); stroke-width: 2; }
+.sv-bar { fill: rgba(167, 139, 250, 0.55); }
+.sv-over { fill: var(--red); }
+.sv-budget { stroke: var(--orange); stroke-width: 3; stroke-dasharray: 10 8; }
+.sv-thr { stroke: var(--red); stroke-width: 2; stroke-dasharray: 8 8; }
+.sv-plot { fill: none; stroke: var(--purple); stroke-width: 4; stroke-linejoin: round; stroke-dasharray: 620; }
+.sv-alarm { fill: #dc2626; }
+.sv-ping { fill: none; stroke: #dc2626; stroke-width: 3; transform-box: fill-box; transform-origin: center; }
+.sv-page { fill: rgba(220, 38, 38, 0.16); stroke: #dc2626; stroke-width: 3; }
+.pv-r1, .pv-r2, .pv-r3 { transform-box: fill-box; transform-origin: center; }
