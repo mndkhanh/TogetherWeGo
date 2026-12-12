@@ -5,7 +5,7 @@
 | Event | CloudOps workshop, AWS First Cloud AI Journey (FCAJ) |
 | Audience | Students and engineers new to running cloud operations |
 | Talk duration | About 20–25 minutes (from the presenter's notes); hands-up A/B/C/D quizzes |
-| Slide count | 27 |
+| Slide count | 30 |
 | Language | English |
 | Source | Google Slides "CloudOps Enterprise in Action": content, speaker notes and two NOTE slides |
 | Accepted outline round | Round 1 (approved 2026-12-12); round 2 adds the two NOTE slides and switches to English |
@@ -76,6 +76,7 @@ Hundreds of teams run one cloud safely with three layers:
 ## Outline rounds
 
 - Round 1 (approved 2026-12-12): built from the Google Slides deck; each quiz's question and answer merged into one slide; a Big Bang quiz added.
+- Round 4 (2026-12-12): real screenshots from TogetherWeGo: Snyk CLI and dashboard results, the Snyk IaC finding, LaunchDarkly flags and targeting (slides 12, 13, 26).
 - Round 3 (requested 2026-12-12): an AWS example per Cloud Ops area, as diagrams, on a new slide after the six areas (slide numbers below 6b shift by one in the script).
 - Round 2 (the presenter asked that slides with a NOTE get fuller treatment, and for English): slide 12 shift-left SDLC; slide 17 Big Bang explainer before quiz C3; presenter notes from the source; all text in English.
 
@@ -150,52 +151,61 @@ Hundreds of teams run one cloud safely with three layers:
 ### Slide 11 - Snyk scans four things before you ship
 (1:00) Most of the code in a modern application comes from open-source libraries, so scanning dependencies matters most. Four things: code, dependencies, container images, IaC.
 
-### Slide 12 - The earlier you catch it, the cheaper the fix
+### Slide 12 - Snyk on our own app: a critical SQL injection
+(1:15) This isn't a made-up example: it's Snyk run on the TogetherWeGo app itself. It tested 403 dependencies of our server and found 7 issues. The worst is a critical SQL injection in mysql2, which we never installed ourselves: it comes in through Prisma. (Click) And Snyk tells us exactly how to fix it: mysql2 3.25.0. (Click) The same finding in the Snyk dashboard, with its CVSS score of 9.1, a proof-of-concept exploit, and our four projects with their counts. This is why scanning dependencies matters most.
+
+### Slide 13 - Snyk on our Terraform: plain HTTP to the load balancer
+(1:00) Snyk also reads our Terraform. Out of 27 files it flagged 3 medium and 15 low issues. The interesting one: our load balancer listens on plain HTTP. (Click) The reason is deliberate: CloudFront talks to it with a secret header, and anything without that header gets a 403. (Click) So a scanner doesn't decide for you. The team either fixes it, with HTTPS all the way to the origin, or accepts the risk and ignores it in Snyk with a written reason.
+
+### Slide 14 - The earlier you catch it, the cheaper the fix
 (1:00) Shift-left means moving security checks to the left on the timeline, so earlier. The three orange points are where Snyk can stop a problem. The red one is production, where fixing a bug costs the most.
 
-### Slide 13 - Shift-left: security in every phase of the SDLC
+### Slide 15 - Shift-left: security in every phase of the SDLC
 (1:30) Zoom out to the whole development life cycle: plan, code, build, test, release, deploy, operate, monitor. (Click) The traditional way: security is one big check at the end, just before production. A problem found there sends you back to the start. (Click) Shift-left moves that work to the left: every phase gets a small security layer, from threat modeling while planning, Snyk in the IDE, library and container scans in the build, to alerts on new CVEs once it's running. (Click) Shift-left doesn't drop the final check; it adds checks early.
 
-### Slide 14 - Quiz B1
+### Slide 16 - Quiz B1
 (0:45) An easy warm-up. If most people get it right, praise them and move on.
 
-### Slide 15 - Quiz B2
+### Slide 17 - Quiz B2
 (0:45) Answers A and D are things people really do, so you can joke a little. Stress that scanning without fixing is useless.
 
-### Slide 16 - Three ways to ship without betting on luck
+### Slide 18 - Three ways to ship without betting on luck
 (1:30) The name "canary" comes from miners taking canaries into the mine to detect toxic gas early. Rolling: cheap, but rollback is slow. Blue/green: instant rollback, but double the infrastructure during the switch. Canary: the smallest risk, but it needs good monitoring to know when to send more traffic.
 
-### Slide 17 - Pick a strategy by risk and cost
+### Slide 19 - Pick a strategy by risk and cost
 (1:00) There is no single best strategy. Link back to part A: Monitoring and Incident response are what make these strategies work.
 
-### Slide 18 - Big Bang: replace everything at once
+### Slide 20 - Big Bang: replace everything at once
 (1:00) There's a fourth way, the one the other three exist to avoid: Big Bang, replacing everything at once. (Click) Every instance moves to the new version at the same moment. (Click) If the new version has a bug, it hits 100% of users immediately. (Click) Going back means redeploying the old version everywhere, which takes time exactly when everyone is affected. This is breaking point 02 from our Friday story.
 
-### Slide 19 - Quiz C1
+### Slide 21 - Quiz C1
 (0:45) Recreate means stopping the whole old version, then starting the new one, with downtime. It's here as a distractor.
 
-### Slide 20 - Quiz C2
+### Slide 22 - Quiz C2
 (0:45) You can ask a follow-up: what do you need to run a canary? The expected answer is monitoring, to compare numbers between the old and new versions.
 
-### Slide 21 - Quiz C3
+### Slide 23 - Quiz C3
 (0:45) About the Big Bang slide we just saw. Answer B: errors reach every user at once, and going back is one more deploy. A is wrong because Big Bang needs no extra infrastructure; that's the downside of Blue/green.
 
-### Slide 22 - Deploy ≠ Release
+### Slide 24 - Deploy ≠ Release
 (1:00) This is the most important idea in part D. With feature flags, code can sit in production switched off. Back to Friday: if the feature is behind a flag, one click turns it off.
 
-### Slide 23 - Four ways to use feature flags
+### Slide 25 - Four ways to use feature flags
 (1:00) Progressive rollout sounds like canary, but it works at a different level: canary splits traffic between two deployed versions, while a flag splits users within one deployed version. The kill switch is what saves Friday afternoon.
 
-### Slide 24 - Quiz D1
+### Slide 26 - Kill switches in our own app, on LaunchDarkly
+(1:15) And here is what it looks like in our own app. These are TogetherWeGo's three kill switches in LaunchDarkly, all on in production. Take receipt uploads. In the code, the flag has a key and a safe default, and before every upload the server asks LaunchDarkly whether receipts are on for this user and group. If it's off, the user gets a friendly message instead of an error. (Click) In LaunchDarkly, beta testers always get it. (Click) Everyone else is a 10% rollout. If uploads start failing, one click turns the flag off, with no deploy.
+
+### Slide 27 - Quiz D1
 (0:45) A and C are technically right but much slower. Once the flag is off, the team can fix the bug calmly and turn it back on.
 
-### Slide 25 - Quiz D2
+### Slide 28 - Quiz D2
 (0:45) The last quiz. If there's time, ask the audience: does your team deploy and release together, or separately?
 
-### Slide 26 - Three questions, three layers of safety
+### Slide 29 - Three questions, three layers of safety
 (0:45) Answer the opening question again. Three layers of safety, each one stopping one kind of failure from the Friday story.
 
-### Slide 27 - Thank you
+### Slide 30 - Thank you
 (0:15) Thank everyone and invite questions. If you kept score for the quizzes, announce the winner here.
 
 ## Verified figures

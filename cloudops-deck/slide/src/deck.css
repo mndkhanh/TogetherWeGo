@@ -314,3 +314,32 @@ html, body { margin: 0; background: var(--ink); }
 .ab-track { fill: rgba(255, 255, 255, 0.06); }
 .ab-a { fill: var(--purple); }
 .ab-b { fill: var(--orange); }
+
+/* s10b, s10c, s22b: real screenshots from TogetherWeGo with highlights */
+.rs { display: flex; gap: 32px; height: 100%; align-items: flex-start; }
+.shot { position: relative; background: center / contain no-repeat; flex: none; }
+.shot-term { border-radius: 14px; }
+.shot-ui { border-radius: 12px; box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45); }
+.sk-t { width: 1010px; }
+.ia-t { width: 1120px; }
+.rs-side { flex: 1; display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.sk-card, .sk-proj { width: 100%; background-color: #fff; }
+.rs-cap { margin: 0; font-size: 22px; color: var(--muted); }
+.rs-cap code, .rn-t code { font-family: Consolas, monospace; color: #fff; }
+.hl { position: absolute; border-radius: 8px; border: 4px solid; pointer-events: none; }
+.hl-red { border-color: #ff5c7a; box-shadow: 0 0 0 4px rgba(255, 92, 122, 0.18), 0 0 26px rgba(255, 92, 122, 0.45); }
+.hl-green { border-color: var(--green); box-shadow: 0 0 0 4px rgba(61, 220, 132, 0.18), 0 0 26px rgba(61, 220, 132, 0.45); }
+.hl-amber { border-color: var(--orange); box-shadow: 0 0 0 4px rgba(255, 153, 0, 0.18), 0 0 26px rgba(255, 153, 0, 0.45); }
+.rs-notes { gap: 18px; }
+.rn { padding: 20px 24px; border-radius: 16px; background: var(--tile); border: 2px solid var(--line); }
+.rn-d { border-color: var(--orange); background: rgba(255, 153, 0, 0.1); }
+.rn-h { margin: 0 0 6px; font-size: 28px; font-weight: 700; color: var(--orange); }
+.rn-t { margin: 0; font-size: 26px; line-height: 1.35; }
+.rs-left { width: 1000px; flex: none; display: flex; flex-direction: column; gap: 22px; }
+.ld-l { width: 100%; }
+.ld-t { width: 696px; }
+.code-card { border-radius: 14px; background: #0d1117; border: 2px solid var(--line); padding: 20px 24px; }
+.code { margin: 0; font: 21px/1.5 Consolas, "Cascadia Mono", monospace; color: #d6dbe4; white-space: pre; }
+.code .cm { color: #7d8597; }
+.code .st { color: #a5d6a7; }
+.code .ln { border-radius: 4px; }

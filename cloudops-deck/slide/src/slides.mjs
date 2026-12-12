@@ -236,6 +236,44 @@ export const slides = [
     ],
     ambient: `gsap.fromTo("#s10 .scan", { x: -160 }, { x: 1728, duration: 2.6, ease: "none", repeat: forever, repeatDelay: 0.8 });`,
   },
+  // 10b, 10c: Snyk on TogetherWeGo itself, real scans and dashboard ------------------------------
+  {
+    id: "s10b", label: "Snyk on our app", kicker: "B · Snyk on TogetherWeGo", title: "Snyk on our own app: a critical SQL injection", titleLines: 1, dense: true,
+    html: `<div class="rs">
+<div class="shot shot-term sk-t" style="background-image:url(assets/shots/snyk-test-server.png);aspect-ratio:2250/1523">
+  <i class="hl hl-red h1" style="left:2%;top:25.5%;width:60%;height:15.5%"></i>
+  <i class="hl hl-green h2" style="left:2.5%;top:53%;width:28%;height:4.6%"></i>
+  <i class="hl hl-red h3" style="left:3%;top:91.3%;width:43%;height:4.6%"></i>
+</div>
+<div class="rs-side">
+  <div class="shot shot-ui sk-card" style="background-image:url(assets/shots/snyk-issues.png);aspect-ratio:1196/680"></div>
+  <div class="shot shot-ui sk-proj" style="background-image:url(assets/shots/snyk-projects.png);aspect-ratio:1464/362"></div>
+  <p class="rs-cap">Real output: <code>snyk test</code> and the Snyk dashboard on TogetherWeGo <code>main-app</code>.</p>
+</div></div>`,
+    beats: [
+      [up(".sk-t", 0.45, 0.6), T(".h1", { opacity: 0, scale: 1.04 }, { opacity: 1, scale: 1 }, 0.4, 1.0), T(".h3", { opacity: 0, scale: 1.04 }, { opacity: 1, scale: 1 }, 0.4, 1.1)],
+      [T(".h2", { opacity: 0, scale: 1.06 }, { opacity: 1, scale: 1 }, 0.4, 0)],
+      [T(".sk-card", { x: 60, opacity: 0 }, { x: 0, opacity: 1 }, 0.6, 0), T(".sk-proj", { x: 60, opacity: 0 }, { x: 0, opacity: 1 }, 0.6, 0.15), fade(".rs-cap", 0.4, 0.4)],
+    ],
+  },
+  {
+    id: "s10c", label: "Snyk on our Terraform", kicker: "B · Snyk on TogetherWeGo", title: "Snyk on our Terraform: plain HTTP to the load balancer", titleLines: 1, dense: true,
+    html: `<div class="rs">
+<div class="shot shot-term ia-t" style="background-image:url(assets/shots/snyk-iac.png);aspect-ratio:2250/1331">
+  <i class="hl hl-amber g1" style="left:2.5%;top:36.5%;width:63%;height:21.1%"></i>
+  <i class="hl hl-green g2" style="left:2.5%;top:57.8%;width:48%;height:4%"></i>
+</div>
+<div class="rs-side rs-notes">
+  <div class="rn n1"><p class="rn-h">What Snyk saw</p><p class="rn-t">The load balancer listens on HTTP, port 80, in <code>modules/cluster/main.tf</code>.</p></div>
+  <div class="rn n2"><p class="rn-h">Why it's there</p><p class="rn-t">CloudFront talks to it over HTTP with a secret header. Anything without it gets 403.</p></div>
+  <div class="rn rn-d n3"><p class="rn-h">The team decides</p><p class="rn-t">Fix it (HTTPS to the origin), or accept it and ignore it in Snyk with a written reason.</p></div>
+</div></div>`,
+    beats: [
+      [up(".ia-t", 0.45, 0.6), T(".g1", { opacity: 0, scale: 1.04 }, { opacity: 1, scale: 1 }, 0.4, 1.0), up(".n1", 1.05, 0.5)],
+      [T(".g2", { opacity: 0, scale: 1.06 }, { opacity: 1, scale: 1 }, 0.4, 0), up(".n2", 0.15, 0.5)],
+      [up(".n3", 0, 0.55)],
+    ],
+  },
   // 11 --------------------------------------------------------------------------------------------
   {
     id: "s11", label: "Catch it early", kicker: "B · Shift-left security", title: "The earlier you catch it, the cheaper the fix", titleLines: 1,
@@ -416,6 +454,36 @@ gsap.to("#s21 .toggle", { backgroundColor: "#5b5570", duration: 0.35, ease: "pow
         T(".ks-ok", { opacity: 0 }, { opacity: 1 }, 0.3, 0.7),
         T(".ab-b", { scaleX: 0.5, transformOrigin: "0% 50%" }, { scaleX: 0.68, transformOrigin: "0% 50%", immediateRender: false }, 0.6, 0.2, "power2.out"),
       ],
+    ],
+  },
+  // 22b: kill switches in TogetherWeGo, on LaunchDarkly ------------------------------------------
+  {
+    id: "s22b", label: "Kill switches in our app", kicker: "D · LaunchDarkly on TogetherWeGo", title: "Kill switches in our own app, on LaunchDarkly", titleLines: 1, dense: true,
+    html: `<div class="rs">
+<div class="rs-left">
+  <div class="shot shot-ui ld-l" style="background-image:url(assets/shots/ld-flags.png);aspect-ratio:1636/270">
+    <i class="hl hl-amber k1" style="left:0.5%;top:19%;width:99%;height:26%"></i>
+  </div>
+  <div class="code-card cc">
+<pre class="code"><span class="cm">// packages/shared/src/schemas/flags.ts</span>
+<span class="ln l1">receiptUploads: { key: <span class="st">'receipt-uploads'</span>, default: true },</span>
+
+<span class="cm">// apps/server/src/expenses/expenses.service.ts</span>
+<span class="ln l2">if (!(await this.flags.isEnabled(<span class="st">'receiptUploads'</span>, { userId, groupId }))) {</span>
+  throw new ServiceUnavailableException(
+    <span class="st">'Receipt photos aren’t available right now'</span>);
+}</pre>
+  </div>
+  <p class="rs-cap">Real flags in LaunchDarkly and the code that reads them, from TogetherWeGo.</p>
+</div>
+<div class="shot shot-ui ld-t" style="background-image:url(assets/shots/ld-targeting.png);aspect-ratio:1250/1180">
+  <i class="hl hl-amber k2" style="left:3%;top:51%;width:94%;height:23.5%"></i>
+  <i class="hl hl-green k3" style="left:3%;top:86%;width:94%;height:13.5%"></i>
+</div></div>`,
+    beats: [
+      [up(".ld-l", 0.45, 0.6), T(".k1", { opacity: 0, scale: 1.03 }, { opacity: 1, scale: 1 }, 0.4, 1.0), up(".cc", 0.7, 0.55), T(".l1", { backgroundColor: "rgba(255,153,0,0)" }, { backgroundColor: "rgba(255,153,0,0.22)" }, 0.4, 1.2), T(".l2", { backgroundColor: "rgba(255,153,0,0)" }, { backgroundColor: "rgba(255,153,0,0.22)" }, 0.4, 1.3), fade(".rs-left .rs-cap", 1.2, 0.4)],
+      [T(".ld-t", { x: 60, opacity: 0 }, { x: 0, opacity: 1 }, 0.6, 0), T(".k2", { opacity: 0, scale: 1.04 }, { opacity: 1, scale: 1 }, 0.4, 0.55)],
+      [T(".k3", { opacity: 0, scale: 1.04 }, { opacity: 1, scale: 1 }, 0.4, 0)],
     ],
   },
   // 23, 24 ----------------------------------------------------------------------------------------

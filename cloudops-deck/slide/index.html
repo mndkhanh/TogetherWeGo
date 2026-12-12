@@ -101,143 +101,170 @@
       "notes": "(1:00) Most of the code in a modern application comes from open-source libraries, so scanning dependencies matters most. Four things: code, dependencies, container images, IaC."
     },
     {
+      "sceneId": "s10b",
+      "fragments": [
+        30.3,
+        30.75,
+        31.6
+      ],
+      "notes": "(1:15) This isn't a made-up example: it's Snyk run on the TogetherWeGo app itself. It tested 403 dependencies of our server and found 7 issues. The worst is a critical SQL injection in mysql2, which we never installed ourselves: it comes in through Prisma. (Click) And Snyk tells us exactly how to fix it: mysql2 3.25.0. (Click) The same finding in the Snyk dashboard, with its CVSS score of 9.1, a proof-of-concept exploit, and our four projects with their counts. This is why scanning dependencies matters most."
+    },
+    {
+      "sceneId": "s10c",
+      "fragments": [
+        33.6,
+        34.3,
+        34.9
+      ],
+      "notes": "(1:00) Snyk also reads our Terraform. Out of 27 files it flagged 3 medium and 15 low issues. The interesting one: our load balancer listens on plain HTTP. (Click) The reason is deliberate: CloudFront talks to it with a secret header, and anything without that header gets a 403. (Click) So a scanner doesn't decide for you. The team either fixes it, with HTTPS all the way to the origin, or accepts the risk and ignores it in Snyk with a written reason."
+    },
+    {
       "sceneId": "s11",
       "fragments": [
-        30.11,
-        31.21,
-        32.26
+        36.735,
+        37.835,
+        38.885
       ],
       "notes": "(1:00) Shift-left means moving security checks to the left on the timeline, so earlier. The three orange points are where Snyk can stop a problem. The red one is production, where fixing a bug costs the most."
     },
     {
       "sceneId": "s12",
       "fragments": [
-        34.31,
-        34.96,
-        36.5,
-        37.15
+        40.935,
+        41.585,
+        43.125,
+        43.775
       ],
       "notes": "(1:30) Zoom out to the whole development life cycle: plan, code, build, test, release, deploy, operate, monitor. (Click) The traditional way: security is one big check at the end, just before production. A problem found there sends you back to the start. (Click) Shift-left moves that work to the left: every phase gets a small security layer, from threat modeling while planning, Snyk in the IDE, library and container scans in the build, to alerts on new CVEs once it's running. (Click) Shift-left doesn't drop the final check; it adds checks early."
     },
     {
       "sceneId": "s13",
       "fragments": [
-        39.025,
-        39.875
+        45.65,
+        46.5
       ],
       "notes": "(0:45) An easy warm-up. If most people get it right, praise them and move on."
     },
     {
       "sceneId": "s14",
       "fragments": [
-        41.775,
-        42.625
+        48.4,
+        49.25
       ],
       "notes": "(0:45) Answers A and D are things people really do, so you can joke a little. Stress that scanning without fixing is useless."
     },
     {
       "sceneId": "s15",
       "fragments": [
-        44.465,
-        45.815,
-        46.365,
-        47.765
+        51.09,
+        52.44,
+        52.99,
+        54.39
       ],
       "notes": "(1:30) The name \"canary\" comes from miners taking canaries into the mine to detect toxic gas early. Rolling: cheap, but rollback is slow. Blue/green: instant rollback, but double the infrastructure during the switch. Canary: the smallest risk, but it needs good monitoring to know when to send more traffic."
     },
     {
       "sceneId": "s16",
       "fragments": [
-        49.6,
-        50.25
+        56.225,
+        56.875
       ],
       "notes": "(1:00) There is no single best strategy. Link back to part A: Monitoring and Incident response are what make these strategies work."
     },
     {
       "sceneId": "s17",
       "fragments": [
-        52.05,
-        52.85,
-        54,
-        54.9
+        58.675,
+        59.475,
+        60.625,
+        61.525
       ],
       "notes": "(1:00) There's a fourth way, the one the other three exist to avoid: Big Bang, replacing everything at once. (Click) Every instance moves to the new version at the same moment. (Click) If the new version has a bug, it hits 100% of users immediately. (Click) Going back means redeploying the old version everywhere, which takes time exactly when everyone is affected. This is breaking point 02 from our Friday story."
     },
     {
       "sceneId": "s18",
       "fragments": [
-        56.775,
-        57.625
+        63.4,
+        64.25
       ],
       "notes": "(0:45) Recreate means stopping the whole old version, then starting the new one, with downtime. It's here as a distractor."
     },
     {
       "sceneId": "s19",
       "fragments": [
-        59.525,
-        60.375
+        66.15,
+        67
       ],
       "notes": "(0:45) You can ask a follow-up: what do you need to run a canary? The expected answer is monitoring, to compare numbers between the old and new versions."
     },
     {
       "sceneId": "s20",
       "fragments": [
-        62.275,
-        63.125
+        68.9,
+        69.75
       ],
       "notes": "(0:45) About the Big Bang slide we just saw. Answer B: errors reach every user at once, and going back is one more deploy. A is wrong because Big Bang needs no extra infrastructure; that's the downside of Blue/green."
     },
     {
       "sceneId": "s21",
       "fragments": [
-        64.775,
-        65.575,
-        66.225
+        71.4,
+        72.2,
+        72.85
       ],
       "notes": "(1:00) This is the most important idea in part D. With feature flags, code can sit in production switched off. Back to Friday: if the feature is behind a flag, one click turns it off."
     },
     {
       "sceneId": "s22",
       "fragments": [
-        68.175,
-        69.375
+        74.8,
+        76
       ],
       "notes": "(1:00) Progressive rollout sounds like canary, but it works at a different level: canary splits traffic between two deployed versions, while a flag splits users within one deployed version. The kill switch is what saves Friday afternoon."
     },
     {
+      "sceneId": "s22b",
+      "fragments": [
+        78.25,
+        79.25,
+        79.7
+      ],
+      "notes": "(1:15) And here is what it looks like in our own app. These are TogetherWeGo's three kill switches in LaunchDarkly, all on in production. Take receipt uploads. In the code, the flag has a key and a safe default, and before every upload the server asks LaunchDarkly whether receipts are on for this user and group. If it's off, the user gets a friendly message instead of an error. (Click) In LaunchDarkly, beta testers always get it. (Click) Everyone else is a 10% rollout. If uploads start failing, one click turns the flag off, with no deploy."
+    },
+    {
       "sceneId": "s23",
       "fragments": [
-        71.275,
-        72.125
+        81.525,
+        82.375
       ],
       "notes": "(0:45) A and C are technically right but much slower. Once the flag is off, the team can fix the bug calmly and turn it back on."
     },
     {
       "sceneId": "s24",
       "fragments": [
-        74.025,
-        74.875
+        84.275,
+        85.125
       ],
       "notes": "(0:45) The last quiz. If there's time, ask the audience: does your team deploy and release together, or separately?"
     },
     {
       "sceneId": "s25",
       "fragments": [
-        76.915
+        87.165
       ],
       "notes": "(0:45) Answer the opening question again. Three layers of safety, each one stopping one kind of failure from the Friday story."
     },
     {
       "sceneId": "s26",
       "fragments": [
-        78.725
+        88.975
       ],
       "notes": "(0:15) Thank everyone and invite questions. If you kept score for the quizzes, announce the winner here."
     }
   ]
 }
 </script>
-<div id="root" data-composition-id="root" data-root="true" data-start="0" data-duration="79.125" data-width="1920" data-height="1080"></div>
+<div id="root" data-composition-id="root" data-root="true" data-start="0" data-duration="89.375" data-width="1920" data-height="1080"></div>
 <div id="s01" class="fcaj scene fcaj--t2" data-composition-id="s01" data-start="0" data-duration="1.75" data-label="Cover" data-width="1920" data-height="1080">
   <div class="fcaj-bg tbg tbg--cover" id="s01-bg"></div>
   
@@ -400,15 +427,46 @@
 <div class="pr"><span class="pr-ic">PR</span><div class="pr-b"><p class="pr-t">Snyk: Upgrade lodash 4.17.15 → 4.17.21</p><p class="pr-s">Fixes 1 known vulnerability · tests pass ✓</p></div><span class="chip pr-m">Ready to merge</span></div></div>
   <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">11</p></footer>
 </div>
-<div id="s11" class="fcaj scene fcaj--t1" data-composition-id="s11" data-start="28.75" data-duration="4" data-label="Catch it early" data-width="1920" data-height="1080">
+<div id="s10b" class="fcaj scene fcaj--t1 fcaj--dense" data-composition-id="s10b" data-start="28.75" data-duration="3.25" data-label="Snyk on our app" data-width="1920" data-height="1080">
+  <div class="fcaj-bg tbg tbg--plain" id="s10b-bg"></div>
+  <header class="fcaj-head"><p class="fcaj-kicker">B · Snyk on TogetherWeGo</p><h1 class="fcaj-title">Snyk on our own app: a critical SQL injection</h1></header>
+  <div class="fcaj-body"><div class="rs">
+<div class="shot shot-term sk-t" style="background-image:url(assets/shots/snyk-test-server.png);aspect-ratio:2250/1523">
+  <i class="hl hl-red h1" style="left:2%;top:25.5%;width:60%;height:15.5%"></i>
+  <i class="hl hl-green h2" style="left:2.5%;top:53%;width:28%;height:4.6%"></i>
+  <i class="hl hl-red h3" style="left:3%;top:91.3%;width:43%;height:4.6%"></i>
+</div>
+<div class="rs-side">
+  <div class="shot shot-ui sk-card" style="background-image:url(assets/shots/snyk-issues.png);aspect-ratio:1196/680"></div>
+  <div class="shot shot-ui sk-proj" style="background-image:url(assets/shots/snyk-projects.png);aspect-ratio:1464/362"></div>
+  <p class="rs-cap">Real output: <code>snyk test</code> and the Snyk dashboard on TogetherWeGo <code>main-app</code>.</p>
+</div></div></div>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">12</p></footer>
+</div>
+<div id="s10c" class="fcaj scene fcaj--t1 fcaj--dense" data-composition-id="s10c" data-start="32" data-duration="3.375" data-label="Snyk on our Terraform" data-width="1920" data-height="1080">
+  <div class="fcaj-bg tbg tbg--plain" id="s10c-bg"></div>
+  <header class="fcaj-head"><p class="fcaj-kicker">B · Snyk on TogetherWeGo</p><h1 class="fcaj-title">Snyk on our Terraform: plain HTTP to the load balancer</h1></header>
+  <div class="fcaj-body"><div class="rs">
+<div class="shot shot-term ia-t" style="background-image:url(assets/shots/snyk-iac.png);aspect-ratio:2250/1331">
+  <i class="hl hl-amber g1" style="left:2.5%;top:36.5%;width:63%;height:21.1%"></i>
+  <i class="hl hl-green g2" style="left:2.5%;top:57.8%;width:48%;height:4%"></i>
+</div>
+<div class="rs-side rs-notes">
+  <div class="rn n1"><p class="rn-h">What Snyk saw</p><p class="rn-t">The load balancer listens on HTTP, port 80, in <code>modules/cluster/main.tf</code>.</p></div>
+  <div class="rn n2"><p class="rn-h">Why it's there</p><p class="rn-t">CloudFront talks to it over HTTP with a secret header. Anything without it gets 403.</p></div>
+  <div class="rn rn-d n3"><p class="rn-h">The team decides</p><p class="rn-t">Fix it (HTTPS to the origin), or accept it and ignore it in Snyk with a written reason.</p></div>
+</div></div></div>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">13</p></footer>
+</div>
+<div id="s11" class="fcaj scene fcaj--t1" data-composition-id="s11" data-start="35.375" data-duration="4" data-label="Catch it early" data-width="1920" data-height="1080">
   <div class="fcaj-bg tbg tbg--plain" id="s11-bg"></div>
   <header class="fcaj-head"><p class="fcaj-kicker">B · Shift-left security</p><h1 class="fcaj-title">The earlier you catch it, the cheaper the fix</h1></header>
   <div class="fcaj-body"><div class="sdlc"><div class="pipe"><i class="pkt amb"></i></div><div class="steps"><div class="step u1"><div class="node"><b>&lt;/&gt;</b><span class="shield sh1">Snyk</span></div><p class="t40">IDE</p><p class="t30">Flags issues while you code</p></div><div class="step u2"><div class="node"><b>PR</b><span class="shield sh2">Snyk</span></div><p class="t40">Pull request</p><p class="t30">Blocks the merge on serious vulnerabilities</p></div><div class="step u3"><div class="node"><b>CI</b><span class="shield sh3">Snyk</span></div><p class="t40">CI build</p><p class="t30">Scans images and IaC</p></div><div class="step u4 step--prod"><div class="node"><b>!</b></div><p class="t40">Production</p><p class="t30">The most expensive place to find a bug</p></div></div>
 <p class="cost-lab cl">Cost to fix</p><div class="cost"><div class="c"><div class="bar b1" style="height:50px"></div></div><div class="c"><div class="bar b2" style="height:90px"></div></div><div class="c"><div class="bar b3" style="height:140px"></div></div><div class="c"><div class="bar b4" style="height:230px"></div></div></div>
 <div class="s11-call"><p class="t40">Snyk sits at the first three points. Goal: vulnerabilities never reach production.</p></div></div></div>
-  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">12</p></footer>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">14</p></footer>
 </div>
-<div id="s12" class="fcaj scene fcaj--t1" data-composition-id="s12" data-start="32.75" data-duration="4.875" data-label="Shift-left in the SDLC" data-width="1920" data-height="1080">
+<div id="s12" class="fcaj scene fcaj--t1" data-composition-id="s12" data-start="39.375" data-duration="4.875" data-label="Shift-left in the SDLC" data-width="1920" data-height="1080">
   <div class="fcaj-bg tbg tbg--plain" id="s12-bg"></div>
   <header class="fcaj-head"><p class="fcaj-kicker">B · Shift-left security</p><h1 class="fcaj-title">Shift-left: security in every phase of the SDLC</h1></header>
   <div class="fcaj-body"><div class="sl">
@@ -419,21 +477,21 @@
 <div class="sl-layers"><div class="ly ly1">Threat modeling</div><div class="ly ly2">Snyk in the IDE (SAST)</div><div class="ly ly3">Scan libraries and containers</div><div class="ly ly4">Scan IaC, run security tests</div><div class="ly ly5">Block serious vulnerabilities</div><div class="ly ly6">Deploy only scanned images</div><div class="ly ly7">Scan the running config</div><div class="ly ly8">Alert on new CVEs (Snyk monitor)</div></div>
 <div class="sl-call"><p class="t40">Shift-left doesn’t drop the final check: it adds checks early, one layer per phase.</p></div>
 </div></div>
-  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">13</p></footer>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">15</p></footer>
 </div>
-<div id="s13" class="fcaj scene fcaj--t1" data-composition-id="s13" data-start="37.625" data-duration="2.75" data-label="Quiz B1" data-width="1920" data-height="1080">
+<div id="s13" class="fcaj scene fcaj--t1" data-composition-id="s13" data-start="44.25" data-duration="2.75" data-label="Quiz B1" data-width="1920" data-height="1080">
   <div class="fcaj-bg tbg tbg--plain" id="s13-bg"></div>
   <header class="fcaj-head"><p class="fcaj-kicker">Quiz · B1 · Build</p><h1 class="fcaj-title">What does “shift-left security” mean?</h1></header>
   <div class="fcaj-body"><div class="quiz"><div class="opts"><div class="opt o0"><span class="l">A</span><p class="t40">Move the security team to other work</p></div><div class="opt o1"><span class="l">B</span><p class="t40">Check security as early as possible in development</p></div><div class="opt o2"><span class="l">C</span><p class="t40">Scan only after reaching production</p></div><div class="opt o3"><span class="l">D</span><p class="t40">Skip reviews to ship faster</p></div></div><div class="why"><span class="ok">✓</span><p class="t40">Answer B. “Left” is the start of the process: IDE, pull request, CI.</p></div></div></div>
-  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">14</p></footer>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">16</p></footer>
 </div>
-<div id="s14" class="fcaj scene fcaj--t2" data-composition-id="s14" data-start="40.375" data-duration="2.75" data-label="Quiz B2" data-width="1920" data-height="1080">
+<div id="s14" class="fcaj scene fcaj--t2" data-composition-id="s14" data-start="47" data-duration="2.75" data-label="Quiz B2" data-width="1920" data-height="1080">
   <div class="fcaj-bg tbg tbg--plain" id="s14-bg"></div>
   <header class="fcaj-head"><p class="fcaj-kicker">Quiz · B2 · Build</p><h1 class="fcaj-title fcaj-title--long">Snyk reports a critical vulnerability in a library you use, and a fix exists. What should you do?</h1></header>
   <div class="fcaj-body"><div class="quiz"><div class="opts"><div class="opt o0"><span class="l">A</span><p class="t40">Mute the alert so the pipeline goes green</p></div><div class="opt o1"><span class="l">B</span><p class="t40">Wait for an incident first</p></div><div class="opt o2"><span class="l">C</span><p class="t40">Upgrade to the fixed version, run tests, then merge</p></div><div class="opt o3"><span class="l">D</span><p class="t40">Delete the lockfile to silence the errors</p></div></div><div class="why"><span class="ok">✓</span><p class="t40">Answer C. Snyk can open the upgrade pull request itself, and the pipeline runs the tests as usual.</p></div></div></div>
-  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">15</p></footer>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">17</p></footer>
 </div>
-<div id="s15" class="fcaj scene fcaj--t1" data-composition-id="s15" data-start="43.125" data-duration="5.125" data-label="Three deploy strategies" data-width="1920" data-height="1080">
+<div id="s15" class="fcaj scene fcaj--t1" data-composition-id="s15" data-start="49.75" data-duration="5.125" data-label="Three deploy strategies" data-width="1920" data-height="1080">
   <div class="fcaj-bg tbg tbg--plain" id="s15-bg"></div>
   <header class="fcaj-head"><p class="fcaj-kicker">C · Can we deploy it safely?</p><h1 class="fcaj-title">Three ways to ship without betting on luck</h1></header>
   <div class="fcaj-body"><div class="row">
@@ -441,9 +499,9 @@
 <div class="strat c2"><p class="t44">Blue/green</p><div class="diag"><div class="users">User</div><div class="arrow arr"></div><div class="bg-rows"><div class="bg-row blue"><span>Blue</span><div class="boxes"><div class="bx"></div><div class="bx"></div><div class="bx"></div></div></div><div class="bg-row gr"><span>Green</span><div class="boxes"><div class="bx bx--g"></div><div class="bx bx--g"></div><div class="bx bx--g"></div></div></div></div></div><p class="t30">Run old (blue) and new (green) side by side, then switch all traffic. If it fails, switch back at once.</p></div>
 <div class="strat c3"><p class="t44">Canary</p><div class="diag"><div class="meter"><i class="mf"></i></div><p class="t30 mt">Traffic: <span class="or">orange</span> = new version · 10% → 40% → 100%</p></div><p class="t30">Send a small share of traffic (orange) to the new version first. If the numbers look good, grow it to 100%.</p></div>
 </div></div>
-  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">16</p></footer>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">18</p></footer>
 </div>
-<div id="s16" class="fcaj scene fcaj--t1" data-composition-id="s16" data-start="48.25" data-duration="2.5" data-label="Comparison" data-width="1920" data-height="1080">
+<div id="s16" class="fcaj scene fcaj--t1" data-composition-id="s16" data-start="54.875" data-duration="2.5" data-label="Comparison" data-width="1920" data-height="1080">
   <div class="fcaj-bg tbg tbg--plain" id="s16-bg"></div>
   <header class="fcaj-head"><p class="fcaj-kicker">C · Comparison</p><h1 class="fcaj-title">Pick a strategy by risk and cost</h1></header>
   <div class="fcaj-body"><table class="tbl"><thead class="th"><tr><th>Strategy</th><th>Rollback</th><th>Extra infrastructure</th><th>Best when</th></tr></thead><tbody>
@@ -451,9 +509,9 @@
 <tr class="tr2"><td>Blue/green</td><td>Instant: switch traffic back to blue</td><td>Double during the switch</td><td>You need rollback within seconds</td></tr>
 <tr class="tr3"><td>Canary</td><td>Fast: pull traffic off the canary</td><td>Little</td><td>Risky changes, good monitoring</td></tr>
 </tbody></table><div class="tbl-note"><p class="t40">All three rely on Monitoring in Cloud Ops: without data, you can’t tell when to roll back.</p></div></div>
-  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">17</p></footer>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">19</p></footer>
 </div>
-<div id="s17" class="fcaj scene fcaj--t1" data-composition-id="s17" data-start="50.75" data-duration="4.625" data-label="Big Bang" data-width="1920" data-height="1080">
+<div id="s17" class="fcaj scene fcaj--t1" data-composition-id="s17" data-start="57.375" data-duration="4.625" data-label="Big Bang" data-width="1920" data-height="1080">
   <div class="fcaj-bg tbg tbg--plain" id="s17-bg"></div>
   <header class="fcaj-head"><p class="fcaj-kicker">C · One more way</p><h1 class="fcaj-title">Big Bang: replace everything at once, with no way back</h1></header>
   <div class="fcaj-body"><div class="bb">
@@ -462,33 +520,33 @@
 <div class="bb-right"><p class="t40">Users hitting the error</p><div class="bb-meter"><i class="bb-fill"></i></div><p class="bb-pct">100%</p></div>
 </div>
 <div class="bb-back"><div class="bb-arrow"></div><p class="t40">Rollback = redeploy the old version everywhere, while everyone is hitting the error</p></div></div>
-  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">18</p></footer>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">20</p></footer>
 </div>
-<div id="s18" class="fcaj scene fcaj--t2" data-composition-id="s18" data-start="55.375" data-duration="2.75" data-label="Quiz C1" data-width="1920" data-height="1080">
+<div id="s18" class="fcaj scene fcaj--t2" data-composition-id="s18" data-start="62" data-duration="2.75" data-label="Quiz C1" data-width="1920" data-height="1080">
   <div class="fcaj-bg tbg tbg--plain" id="s18-bg"></div>
   <header class="fcaj-head"><p class="fcaj-kicker">Quiz · C1 · Deploy</p><h1 class="fcaj-title fcaj-title--long">Which strategy runs two environments side by side and rolls back by switching traffic back?</h1></header>
   <div class="fcaj-body"><div class="quiz"><div class="opts"><div class="opt o0"><span class="l">A</span><p class="t40">Rolling</p></div><div class="opt o1"><span class="l">B</span><p class="t40">Canary</p></div><div class="opt o2"><span class="l">C</span><p class="t40">Blue/green</p></div><div class="opt o3"><span class="l">D</span><p class="t40">Recreate (stop everything, then start)</p></div></div><div class="why"><span class="ok">✓</span><p class="t40">Answer C. Blue/green keeps the old version running alongside, so going back is just a traffic switch.</p></div></div></div>
-  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">19</p></footer>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">21</p></footer>
 </div>
-<div id="s19" class="fcaj scene fcaj--t2" data-composition-id="s19" data-start="58.125" data-duration="2.75" data-label="Quiz C2" data-width="1920" data-height="1080">
+<div id="s19" class="fcaj scene fcaj--t2" data-composition-id="s19" data-start="64.75" data-duration="2.75" data-label="Quiz C2" data-width="1920" data-height="1080">
   <div class="fcaj-bg tbg tbg--plain" id="s19-bg"></div>
   <header class="fcaj-head"><p class="fcaj-kicker">Quiz · C2 · Deploy</p><h1 class="fcaj-title fcaj-title--long">You want to try the new version on a few real users, watch the numbers, then expand. Which do you pick?</h1></header>
   <div class="fcaj-body"><div class="quiz"><div class="opts"><div class="opt o0"><span class="l">A</span><p class="t40">Canary</p></div><div class="opt o1"><span class="l">B</span><p class="t40">Blue/green</p></div><div class="opt o2"><span class="l">C</span><p class="t40">Rolling</p></div><div class="opt o3"><span class="l">D</span><p class="t40">Ship straight to 100% and hope</p></div></div><div class="why"><span class="ok">✓</span><p class="t40">Answer A. Canary opens traffic gradually, so a bug only hits a small group of users.</p></div></div></div>
-  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">20</p></footer>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">22</p></footer>
 </div>
-<div id="s20" class="fcaj scene fcaj--t2" data-composition-id="s20" data-start="60.875" data-duration="2.75" data-label="Quiz C3" data-width="1920" data-height="1080">
+<div id="s20" class="fcaj scene fcaj--t2" data-composition-id="s20" data-start="67.5" data-duration="2.75" data-label="Quiz C3" data-width="1920" data-height="1080">
   <div class="fcaj-bg tbg tbg--plain" id="s20-bg"></div>
   <header class="fcaj-head"><p class="fcaj-kicker">Quiz · C3 · Deploy</p><h1 class="fcaj-title fcaj-title--long">What is the biggest risk of a Big Bang deploy (replacing everything at once)?</h1></header>
   <div class="fcaj-body"><div class="quiz"><div class="opts"><div class="opt o0"><span class="l">A</span><p class="t40">Double the infrastructure during the switch</p></div><div class="opt o1"><span class="l">B</span><p class="t40">Errors hit every user at once, and going back means redeploying</p></div><div class="opt o2"><span class="l">C</span><p class="t40">Snyk can’t scan it for vulnerabilities</p></div><div class="opt o3"><span class="l">D</span><p class="t40">You need a feature flag before you can deploy</p></div></div><div class="why"><span class="ok">✓</span><p class="t40">Answer B. Big Bang has no small group to try it on first: errors reach 100% of users, and rollback is one more deploy.</p></div></div></div>
-  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">21</p></footer>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">23</p></footer>
 </div>
-<div id="s21" class="fcaj scene fcaj--t1" data-composition-id="s21" data-start="63.625" data-duration="3" data-label="Deploy ≠ Release" data-width="1920" data-height="1080">
+<div id="s21" class="fcaj scene fcaj--t1" data-composition-id="s21" data-start="70.25" data-duration="3" data-label="Deploy ≠ Release" data-width="1920" data-height="1080">
   <div class="fcaj-bg tbg tbg--plain" id="s21-bg"></div>
   <header class="fcaj-head"><p class="fcaj-kicker">D · Can we release it safely?</p><h1 class="fcaj-title">Deploy ≠ Release</h1></header>
   <div class="fcaj-body"><div class="dr"><div class="card tile d1"><div class="bar"></div><p class="t44">Deploy</p><p class="t34">Ship code to production. An engineering task that can happen many times a day.</p></div><div class="neq">≠</div><div class="card tile d2"><div class="bar bar--g"></div><p class="t44">Release</p><p class="t34">Let users see the feature. A product decision, switched on or off with a feature flag.</p><div class="toggle"><i class="knob"></i></div></div></div><div class="ld"><p class="t40">LaunchDarkly manages feature flags: turn a feature on by user group or percentage, and off the moment something breaks, with no redeploy.</p></div></div>
-  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">22</p></footer>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">24</p></footer>
 </div>
-<div id="s22" class="fcaj scene fcaj--t1 fcaj--dense" data-composition-id="s22" data-start="66.625" data-duration="3.25" data-label="Four uses of flags" data-width="1920" data-height="1080">
+<div id="s22" class="fcaj scene fcaj--t1 fcaj--dense" data-composition-id="s22" data-start="73.25" data-duration="3.25" data-label="Four uses of flags" data-width="1920" data-height="1080">
   <div class="fcaj-bg tbg tbg--plain" id="s22-bg"></div>
   <header class="fcaj-head"><p class="fcaj-kicker">D · What feature flags are for</p><h1 class="fcaj-title">Four ways to use feature flags</h1></header>
   <div class="fcaj-body"><div class="grid grid2x2 fl-grid">
@@ -524,21 +582,47 @@
   <text x="170" y="162" class="fl-s fl-start">share of users who complete the checkout</text>
 </svg><p class="fl-c">Compare two versions (A/B test) with real data.</p></div>
 </div></div>
-  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">23</p></footer>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">25</p></footer>
 </div>
-<div id="s23" class="fcaj scene fcaj--t2" data-composition-id="s23" data-start="69.875" data-duration="2.75" data-label="Quiz D1" data-width="1920" data-height="1080">
+<div id="s22b" class="fcaj scene fcaj--t1 fcaj--dense" data-composition-id="s22b" data-start="76.5" data-duration="3.625" data-label="Kill switches in our app" data-width="1920" data-height="1080">
+  <div class="fcaj-bg tbg tbg--plain" id="s22b-bg"></div>
+  <header class="fcaj-head"><p class="fcaj-kicker">D · LaunchDarkly on TogetherWeGo</p><h1 class="fcaj-title">Kill switches in our own app, on LaunchDarkly</h1></header>
+  <div class="fcaj-body"><div class="rs">
+<div class="rs-left">
+  <div class="shot shot-ui ld-l" style="background-image:url(assets/shots/ld-flags.png);aspect-ratio:1636/270">
+    <i class="hl hl-amber k1" style="left:0.5%;top:19%;width:99%;height:26%"></i>
+  </div>
+  <div class="code-card cc">
+<pre class="code"><span class="cm">// packages/shared/src/schemas/flags.ts</span>
+<span class="ln l1">receiptUploads: { key: <span class="st">'receipt-uploads'</span>, default: true },</span>
+
+<span class="cm">// apps/server/src/expenses/expenses.service.ts</span>
+<span class="ln l2">if (!(await this.flags.isEnabled(<span class="st">'receiptUploads'</span>, { userId, groupId }))) {</span>
+  throw new ServiceUnavailableException(
+    <span class="st">'Receipt photos aren’t available right now'</span>);
+}</pre>
+  </div>
+  <p class="rs-cap">Real flags in LaunchDarkly and the code that reads them, from TogetherWeGo.</p>
+</div>
+<div class="shot shot-ui ld-t" style="background-image:url(assets/shots/ld-targeting.png);aspect-ratio:1250/1180">
+  <i class="hl hl-amber k2" style="left:3%;top:51%;width:94%;height:23.5%"></i>
+  <i class="hl hl-green k3" style="left:3%;top:86%;width:94%;height:13.5%"></i>
+</div></div></div>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">26</p></footer>
+</div>
+<div id="s23" class="fcaj scene fcaj--t2" data-composition-id="s23" data-start="80.125" data-duration="2.75" data-label="Quiz D1" data-width="1920" data-height="1080">
   <div class="fcaj-bg tbg tbg--plain" id="s23-bg"></div>
   <header class="fcaj-head"><p class="fcaj-kicker">Quiz · D1 · Release</p><h1 class="fcaj-title fcaj-title--long">A new feature is causing errors in production. The code is behind a feature flag. What’s the fastest fix?</h1></header>
   <div class="fcaj-body"><div class="quiz"><div class="opts"><div class="opt o0"><span class="l">A</span><p class="t40">Revert the commit and rebuild</p></div><div class="opt o1"><span class="l">B</span><p class="t40">Turn the flag off in LaunchDarkly</p></div><div class="opt o2"><span class="l">C</span><p class="t40">Roll back the whole cluster</p></div><div class="opt o3"><span class="l">D</span><p class="t40">Tell users not to press that button</p></div></div><div class="why"><span class="ok">✓</span><p class="t40">Answer B. That’s the kill switch: off in seconds, no rebuild or redeploy.</p></div></div></div>
-  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">24</p></footer>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">27</p></footer>
 </div>
-<div id="s24" class="fcaj scene fcaj--t1" data-composition-id="s24" data-start="72.625" data-duration="2.75" data-label="Quiz D2" data-width="1920" data-height="1080">
+<div id="s24" class="fcaj scene fcaj--t1" data-composition-id="s24" data-start="82.875" data-duration="2.75" data-label="Quiz D2" data-width="1920" data-height="1080">
   <div class="fcaj-bg tbg tbg--plain" id="s24-bg"></div>
   <header class="fcaj-head"><p class="fcaj-kicker">Quiz · D2 · Release</p><h1 class="fcaj-title">Which statement about deploy and release is true?</h1></header>
   <div class="fcaj-body"><div class="quiz"><div class="opts"><div class="opt o0"><span class="l">A</span><p class="t40">Once deployed, users always see the new feature</p></div><div class="opt o1"><span class="l">B</span><p class="t40">Releasing always needs a new deploy</p></div><div class="opt o2"><span class="l">C</span><p class="t40">Feature flags are only for test environments</p></div><div class="opt o3"><span class="l">D</span><p class="t40">Code can be in production before users see it</p></div></div><div class="why"><span class="ok">✓</span><p class="t40">Answer D. Feature flags separate deploy from release: code ships first, the feature turns on later.</p></div></div></div>
-  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">25</p></footer>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">28</p></footer>
 </div>
-<div id="s25" class="fcaj scene fcaj--t1" data-composition-id="s25" data-start="75.375" data-duration="2" data-label="Summary" data-width="1920" data-height="1080">
+<div id="s25" class="fcaj scene fcaj--t1" data-composition-id="s25" data-start="85.625" data-duration="2" data-label="Summary" data-width="1920" data-height="1080">
   <div class="fcaj-bg tbg tbg--plain" id="s25-bg"></div>
   <header class="fcaj-head"><p class="fcaj-kicker">Summary</p><h1 class="fcaj-title">Three questions, three layers of safety</h1></header>
   <div class="fcaj-body"><div class="board">
@@ -553,9 +637,9 @@
 <div class="kt t8"><p class="k kr">Kill switch</p><p class="c">off in seconds</p></div>
 <div class="kt t9"><p class="k kr k--s">Deploy ≠ Release</p><p class="c">ship first, switch on later</p></div>
 </div></div>
-  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">26</p></footer>
+  <footer class="fcaj-foot"><div class="fcaj-logo" role="img" aria-label="AWS First Cloud Journey AI"></div><p class="fcaj-copy">Amazon Web Services, Inc. or its Affiliates.</p><p class="fcaj-page">29</p></footer>
 </div>
-<div id="s26" class="fcaj scene fcaj--t2" data-composition-id="s26" data-start="77.375" data-duration="1.75" data-label="Thank you" data-width="1920" data-height="1080">
+<div id="s26" class="fcaj scene fcaj--t2" data-composition-id="s26" data-start="87.625" data-duration="1.75" data-label="Thank you" data-width="1920" data-height="1080">
   <div class="fcaj-bg tbg tbg--cover" id="s26-bg"></div>
   
   <div class="cover"><h1 class="fcaj-display fcaj-display--white">Thank you</h1><div class="lines"><span>Build safely.</span><span>Deploy safely.</span><span>Release safely.</span></div><span class="chip qa">Q&amp;A</span></div>
@@ -564,7 +648,7 @@
 <script>
 window.__timelines = window.__timelines || {};
 // The root clock: the runtime takes the first composition as the deck and its length as the deck length.
-window.__timelines["root"] = gsap.timeline({ paused: true }).to({}, { duration: 79.125 });
+window.__timelines["root"] = gsap.timeline({ paused: true }).to({}, { duration: 89.375 });
 
 // Live motion (slide-motions references/deck/live-motion.md): only in the presented deck, entrances play at real
 // speed up to each hold and ambient loops run. Stills and checks see the plain seek-only composition.
@@ -754,6 +838,33 @@ function register(id, tl) {
   tl.fromTo("#s10 .lo-new", {"opacity":0}, {"opacity":1,"duration":0.35,"ease":"power3.out"}, 1.9);
   tl.fromTo("#s10 .lo-cve", {"opacity":1}, {"opacity":0.25,"duration":0.35,"ease":"power3.out"}, 1.9);
   tl.fromTo("#s10 .tr-bad", {"stroke":"#f87171"}, {"stroke":"#3ddc84","duration":0.35,"ease":"power3.out"}, 1.9);
+  register(id, tl);
+})();
+(function () {
+  var id = "s10b", tl = gsap.timeline({ paused: true });
+  tl.to({}, { duration: 3.25 }, 0);
+  tl.fromTo("#s10b .fcaj-kicker", {"x":-24,"opacity":0}, {"x":0,"opacity":1,"duration":0.5,"ease":"power3.out"}, 0.15);
+  tl.fromTo("#s10b .fcaj-title", {"y":24,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 0.3);
+  tl.fromTo("#s10b .sk-t", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 0.45);
+  tl.fromTo("#s10b .h1", {"opacity":0,"scale":1.04}, {"opacity":1,"scale":1,"duration":0.4,"ease":"power3.out"}, 1);
+  tl.fromTo("#s10b .h3", {"opacity":0,"scale":1.04}, {"opacity":1,"scale":1,"duration":0.4,"ease":"power3.out"}, 1.1);
+  tl.fromTo("#s10b .h2", {"opacity":0,"scale":1.06}, {"opacity":1,"scale":1,"duration":0.4,"ease":"power3.out"}, 1.55);
+  tl.fromTo("#s10b .sk-card", {"x":60,"opacity":0}, {"x":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 2);
+  tl.fromTo("#s10b .sk-proj", {"x":60,"opacity":0}, {"x":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 2.15);
+  tl.fromTo("#s10b .rs-cap", {"opacity":0}, {"opacity":1,"duration":0.4,"ease":"power3.out"}, 2.4);
+  register(id, tl);
+})();
+(function () {
+  var id = "s10c", tl = gsap.timeline({ paused: true });
+  tl.to({}, { duration: 3.375 }, 0);
+  tl.fromTo("#s10c .fcaj-kicker", {"x":-24,"opacity":0}, {"x":0,"opacity":1,"duration":0.5,"ease":"power3.out"}, 0.15);
+  tl.fromTo("#s10c .fcaj-title", {"y":24,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 0.3);
+  tl.fromTo("#s10c .ia-t", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 0.45);
+  tl.fromTo("#s10c .g1", {"opacity":0,"scale":1.04}, {"opacity":1,"scale":1,"duration":0.4,"ease":"power3.out"}, 1);
+  tl.fromTo("#s10c .n1", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.5,"ease":"power3.out"}, 1.05);
+  tl.fromTo("#s10c .g2", {"opacity":0,"scale":1.06}, {"opacity":1,"scale":1,"duration":0.4,"ease":"power3.out"}, 1.6);
+  tl.fromTo("#s10c .n2", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.5,"ease":"power3.out"}, 1.75);
+  tl.fromTo("#s10c .n3", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 2.3);
   register(id, tl);
 })();
 (function () {
@@ -974,6 +1085,22 @@ function register(id, tl) {
   tl.fromTo("#s22 .ks-up", {"opacity":1}, {"opacity":0,"duration":0.25,"ease":"power3.out"}, 2.05);
   tl.fromTo("#s22 .ks-ok", {"opacity":0}, {"opacity":1,"duration":0.3,"ease":"power3.out"}, 2.25);
   tl.fromTo("#s22 .ab-b", {"scaleX":0.5,"transformOrigin":"0% 50%"}, {"scaleX":0.68,"transformOrigin":"0% 50%","immediateRender":false,"duration":0.6,"ease":"power2.out"}, 1.75);
+  register(id, tl);
+})();
+(function () {
+  var id = "s22b", tl = gsap.timeline({ paused: true });
+  tl.to({}, { duration: 3.625 }, 0);
+  tl.fromTo("#s22b .fcaj-kicker", {"x":-24,"opacity":0}, {"x":0,"opacity":1,"duration":0.5,"ease":"power3.out"}, 0.15);
+  tl.fromTo("#s22b .fcaj-title", {"y":24,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 0.3);
+  tl.fromTo("#s22b .ld-l", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 0.45);
+  tl.fromTo("#s22b .k1", {"opacity":0,"scale":1.03}, {"opacity":1,"scale":1,"duration":0.4,"ease":"power3.out"}, 1);
+  tl.fromTo("#s22b .cc", {"y":28,"opacity":0}, {"y":0,"opacity":1,"duration":0.55,"ease":"power3.out"}, 0.7);
+  tl.fromTo("#s22b .l1", {"backgroundColor":"rgba(255,153,0,0)"}, {"backgroundColor":"rgba(255,153,0,0.22)","duration":0.4,"ease":"power3.out"}, 1.2);
+  tl.fromTo("#s22b .l2", {"backgroundColor":"rgba(255,153,0,0)"}, {"backgroundColor":"rgba(255,153,0,0.22)","duration":0.4,"ease":"power3.out"}, 1.3);
+  tl.fromTo("#s22b .rs-left .rs-cap", {"opacity":0}, {"opacity":1,"duration":0.4,"ease":"power3.out"}, 1.2);
+  tl.fromTo("#s22b .ld-t", {"x":60,"opacity":0}, {"x":0,"opacity":1,"duration":0.6,"ease":"power3.out"}, 1.75);
+  tl.fromTo("#s22b .k2", {"opacity":0,"scale":1.04}, {"opacity":1,"scale":1,"duration":0.4,"ease":"power3.out"}, 2.3);
+  tl.fromTo("#s22b .k3", {"opacity":0,"scale":1.04}, {"opacity":1,"scale":1,"duration":0.4,"ease":"power3.out"}, 2.75);
   register(id, tl);
 })();
 (function () {
