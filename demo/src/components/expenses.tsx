@@ -295,7 +295,9 @@ export function ExpensesTab({
                       />
                       <div className="min-w-0 flex-1">
                         <p className="flex items-center gap-2">
-                          <span className="truncate font-semibold">{e.description}</span>
+                          <span className="line-clamp-2 min-w-0 font-semibold break-words">
+                            {e.description}
+                          </span>
                           {isNew(e) && <NewBadge />}
                         </p>
                         <p className="text-xs text-muted">
@@ -330,11 +332,16 @@ export function ExpensesTab({
                         {e.reference && <Reference text={e.reference} />}
                         {e.photos.length > 0 && <ExpensePhotos groupId={groupId} expense={e} />}
                       </div>
-                      <div className="text-right">
-                        <p className="font-bold tabular-nums">{formatVnd(e.amount)}</p>
+                      {/* Narrow on phones, so "your share" wraps under the amount and the
+                          description keeps room to be read. */}
+                      <div className="max-w-36 shrink-0 text-right sm:max-w-none">
+                        <p className="font-bold whitespace-nowrap tabular-nums">
+                          {formatVnd(e.amount)}
+                        </p>
                         {myShare > 0 && (
                           <p className="text-xs text-muted tabular-nums">
-                            your share {formatVnd(myShare)}
+                            your share{" "}
+                            <span className="whitespace-nowrap">{formatVnd(myShare)}</span>
                           </p>
                         )}
                       </div>

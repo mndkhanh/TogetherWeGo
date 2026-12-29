@@ -57,6 +57,21 @@ async function shrink(file: File): Promise<Blob> {
   )
 }
 
+/**
+ * A photo for the AI assistant to read (src/lib/assistant.ts): the same shrunk JPEG as an
+ * upload, as base64.
+ * Shrinking keeps it to a few hundred KB, and drops metadata such as where it was taken.
+ */
+export async function photoForAssistant(file: File): Promise<string> {
+  const bytes = new Uint8Array(await (await shrink(file)).arrayBuffer())
+  let binary = ""
+  // In slices: spreading a whole photo into fromCharCode overflows the call stack.
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  }
+  return btoa(binary)
+}
+
 /** Uploads the photos for an expense that's about to be saved. Returns their file names. */
 export async function uploadExpensePhotos(
   groupId: string,

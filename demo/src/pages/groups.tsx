@@ -2,7 +2,8 @@ import { ChevronRight, Plus } from "lucide-react"
 import * as React from "react"
 import { Link, useNavigate } from "react-router"
 
-import { Button, cx, Empty, ErrorText, Input, Loading, Panel, useAction } from "@/components/ui"
+import { StoolCircle } from "@/components/stool"
+import { Button, cx, ErrorText, Input, Loading, Panel, useAction } from "@/components/ui"
 import { useUser } from "@/lib/auth"
 import { useMe } from "@/lib/me"
 import {
@@ -45,7 +46,13 @@ export function GroupsPage() {
           ) : !groups.data ? (
             <Loading />
           ) : groups.data.length === 0 ? (
-            <Empty>No groups yet. Start one, or open an invite link from a friend.</Empty>
+            // The spare stool is pulled up to the table: there's room for a first group.
+            <div className="flex flex-col items-center gap-4 py-4 text-center">
+              <StoolCircle animated className="h-auto w-full max-w-xs" />
+              <p className="text-sm text-muted">
+                No groups yet. Start one, or open an invite link from a friend.
+              </p>
+            </div>
           ) : (
             <ul className="-my-2 divide-y divide-line">
               {groups.data.map((g) => (

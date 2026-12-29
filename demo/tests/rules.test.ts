@@ -636,3 +636,148 @@ describe("events and RSVPs", () => {
     )
   })
 })
+
+describe("my money", () => {
+  const entry = (over: Record<string, unknown> = {}) => ({
+    kind: "out",
+    amount: 45_000,
+    category: "food",
+    note: "Cà phê muối",
+    occurredOn: "2026-12-30",
+    updatedAt: serverTimestamp(),
+    ...over,
+  })
+
+  it("keeps your entries to yourself", async () => {
+    const mine = doc(as("an"), "users/an/entries/e1")
+    await assertSucceeds(setDoc(mine, entry()))
+    await assertSucceeds(getDoc(mine))
+    await assertSucceeds(getDocs(collection(as("an"), "users/an/entries")))
+    await assertFails(getDoc(doc(as("binh"), "users/an/entries/e1")))
+    await assertFails(getDocs(collection(as("binh"), "users/an/entries")))
+    await assertFails(setDoc(doc(as("binh"), "users/an/entries/e2"), entry()))
+    await assertFails(deleteDoc(doc(as("binh"), "users/an/entries/e1")))
+    await assertFails(getDoc(doc(anon(), "users/an/entries/e1")))
+    await assertSucceeds(deleteDoc(mine))
+  })
+
+  it("takes only sensible entries", async () => {
+    const ref = doc(as("an"), "users/an/entries/e1")
+    const { note: _note, ...withoutNote } = entry({ kind: "in", category: "salary" })
+    await assertSucceeds(setDoc(ref, withoutNote))
+    await assertFails(setDoc(ref, entry({ amount: 0 })))
+    await assertFails(setDoc(ref, entry({ amount: 1.5 })))
+    await assertFails(setDoc(ref, entry({ kind: "in", category: "food" })))
+    await assertFails(setDoc(ref, entry({ kind: "gift" })))
+    await assertFails(setDoc(ref, entry({ note: "" })))
+    await assertFails(setDoc(ref, entry({ note: "x".repeat(201) })))
+    await assertFails(setDoc(ref, entry({ occurredOn: "30/12/2026" })))
+    await assertFails(setDoc(ref, entry({ updatedAt: Timestamp.fromMillis(0) })))
+    await assertFails(setDoc(ref, entry({ groupId: "g1" })))
+  })
+})
+
+describe("AI access", () => {
+  it("lets you see whether you have it, and nobody give it to themselves", async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), "aiAccess/an"), { grantedAt: Timestamp.now() }),
+    )
+    await assertSucceeds(getDoc(doc(as("an"), "aiAccess/an")))
+    await assertSucceeds(getDoc(doc(as("binh"), "aiAccess/binh")))
+    await assertFails(getDoc(doc(as("binh"), "aiAccess/an")))
+    await assertFails(getDocs(collection(as("an"), "aiAccess")))
+    await assertFails(setDoc(doc(as("binh"), "aiAccess/binh"), { grantedAt: serverTimestamp() }))
+    await assertFails(updateDoc(doc(as("an"), "aiAccess/an"), { count: 0 }))
+    await assertFails(deleteDoc(doc(as("an"), "aiAccess/an")))
+  })
+})
+
+describe("assistant chats", () => {
+  const draft = {
+    type: "expense",
+    groupId: "g1",
+    groupName: "Trip",
+    description: "Cà phê",
+    amount: 90000,
+    paidBy: "an",
+    participants: ["an", "binh"],
+    split: "equal",
+    weights: null,
+    spentOn: "2026-12-29",
+    reference: null,
+    names: { an: "An", binh: "Bình" },
+    photo: 1,
+  }
+  const entry = {
+    type: "entry",
+    kind: "out",
+    amount: 65000,
+    category: "food",
+    note: "Lunch",
+    occurredOn: "2026-12-29",
+    photo: 2,
+  }
+  const answer = {
+    role: "assistant",
+    text: "Here they are.",
+    drafts: [draft, entry],
+    draftState: ["new", "new"],
+    createdAt: Timestamp.now(),
+  }
+  const CHAT = "users/an/chats/c1"
+  const MESSAGE = `${CHAT}/messages/m1`
+  const seed = () =>
+    env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), CHAT), {
+        title: "Two receipts",
+        createdAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
+      })
+      await setDoc(doc(ctx.firestore(), MESSAGE), answer)
+    })
+
+  it("are yours to read and delete, and nobody else's", async () => {
+    await seed()
+    await assertSucceeds(getDocs(collection(as("an"), "users/an/chats")))
+    await assertSucceeds(getDoc(doc(as("an"), MESSAGE)))
+    await assertSucceeds(getDocs(collection(as("an"), `${CHAT}/messages`)))
+    await assertFails(getDocs(collection(as("binh"), "users/an/chats")))
+    await assertFails(getDoc(doc(as("binh"), CHAT)))
+    await assertFails(getDoc(doc(as("binh"), MESSAGE)))
+    await assertFails(getDoc(doc(anon(), MESSAGE)))
+    await assertFails(deleteDoc(doc(as("binh"), MESSAGE)))
+    await assertFails(deleteDoc(doc(as("binh"), CHAT)))
+    await assertSucceeds(deleteDoc(doc(as("an"), MESSAGE)))
+    await assertSucceeds(deleteDoc(doc(as("an"), CHAT)))
+  })
+
+  it("are written only by the assistant function", async () => {
+    await assertFails(setDoc(doc(as("an"), "users/an/chats/mine"), { title: "Mine" }))
+    await seed()
+    await assertFails(updateDoc(doc(as("an"), CHAT), { title: "Renamed" }))
+    await assertFails(
+      setDoc(doc(as("an"), `${CHAT}/messages/fake`), {
+        role: "assistant",
+        text: "You owe nothing.",
+        createdAt: serverTimestamp(),
+      }),
+    )
+    await assertFails(setDoc(doc(as("an"), `${CHAT}/messages/q`), { role: "user", text: "hi" }))
+  })
+
+  it("let you mark drafts added or dismissed, and change nothing else", async () => {
+    await seed()
+    const ref = doc(as("an"), MESSAGE)
+    await assertSucceeds(updateDoc(ref, { draftState: ["added", "new"] }))
+    await assertSucceeds(updateDoc(ref, { draftState: ["added", "dismissed"] }))
+    await assertFails(updateDoc(ref, { draftState: ["saved", "new"] }))
+    await assertFails(updateDoc(ref, { draftState: ["added"] }))
+    await assertFails(updateDoc(ref, { text: "You owe nothing." }))
+    await assertFails(updateDoc(ref, { drafts: [{ ...draft, amount: 1 }, entry] }))
+    await assertFails(updateDoc(doc(as("binh"), MESSAGE), { draftState: ["added", "new"] }))
+  })
+
+  it("keep the old single history closed", async () => {
+    await assertFails(getDocs(collection(as("an"), "users/an/chat")))
+  })
+})

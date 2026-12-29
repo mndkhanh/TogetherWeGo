@@ -2,6 +2,7 @@ import { ArrowRight, Check, Landmark, Mail, RefreshCw, Trash2 } from "lucide-rea
 import * as React from "react"
 
 import { useConfirm } from "@/components/confirm"
+import { StoolsPutAway } from "@/components/stool"
 import {
   Avatar,
   Button,
@@ -122,7 +123,15 @@ export function BalancesTab({ groupId, members }: { groupId: string; members: Me
         <Panel title="Settle up">
           <ErrorText>{start.error}</ErrorText>
           {transfers.length === 0 ? (
-            <Empty>Nobody owes anybody. Nice.</Empty>
+            balances.data.expenseCount > 0 ? (
+              // Money was spent and everyone's square: the stools get stacked away.
+              <div className="flex flex-col items-center gap-3 py-4 text-center">
+                <StoolsPutAway className="h-14 w-auto" />
+                <p className="text-sm text-muted">Nobody owes anybody. Nice.</p>
+              </div>
+            ) : (
+              <Empty>Nothing to settle yet. Add an expense and it shows up here.</Empty>
+            )
           ) : (
             <ul className="-my-2 divide-y divide-line">
               {transfers.map((t) => {

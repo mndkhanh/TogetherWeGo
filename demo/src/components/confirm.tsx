@@ -80,9 +80,7 @@ function ConfirmDialog({
           <Button variant="secondary" autoFocus onClick={() => onClose(false)}>
             {cancel}
           </Button>
-          <Button onClick={() => onClose(true)}>
-            {action}
-          </Button>
+          <Button onClick={() => onClose(true)}>{action}</Button>
         </div>
       </div>
     </dialog>

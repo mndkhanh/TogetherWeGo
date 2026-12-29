@@ -28,10 +28,17 @@ const ICONS: Record<Notification["kind"], { icon: LucideIcon; tone: string }> = 
 }
 
 /**
- * The bell in the header: what friends did that concerns you, newest first, with a count of
- * the unread ones. Opening one takes you to it and marks it read.
+ * The bell: what friends did that concerns you, newest first, with a count of the unread ones.
+ * Opening one takes you to it and marks it read. An icon in the phone bar; a row in the sidebar
+ * (`variant="row"`, just the icon when the sidebar is compact), whose list opens beside it.
  */
-export function NotificationBell() {
+export function NotificationBell({
+  variant = "icon",
+  compact = false,
+}: {
+  variant?: "icon" | "row"
+  compact?: boolean
+}) {
   const user = useUser()
   const navigate = useNavigate()
   const notifications = useNotifications(user.uid)
@@ -61,6 +68,8 @@ export function NotificationBell() {
     void navigate(`/g/${n.groupId}?tab=${n.tab}`)
   }
 
+  const row = variant === "row"
+  const count = unread.length > 9 ? "9+" : String(unread.length)
   return (
     <div ref={box} className="relative">
       <button
@@ -68,25 +77,47 @@ export function NotificationBell() {
         onClick={() => setOpen(!open)}
         aria-expanded={open}
         aria-label={unread.length ? `Notifications, ${unread.length} unread` : "Notifications"}
-        title="Notifications"
+        title={row && !compact ? undefined : "Notifications"}
         className={cx(
-          "relative inline-flex size-9 items-center justify-center rounded-full text-muted transition-colors hover:bg-brand-soft hover:text-ink",
+          "relative flex items-center text-muted transition-colors hover:bg-brand-soft hover:text-ink",
+          row
+            ? cx(
+                "h-10 w-full gap-3 rounded-lg text-sm font-semibold",
+                compact ? "justify-center" : "px-3",
+              )
+            : "size-9 justify-center rounded-full",
           open && "bg-brand-soft text-ink",
         )}
       >
-        <Bell className="size-[1.15rem]" aria-hidden />
-        {unread.length > 0 && (
-          <span className="absolute -top-0.5 -right-0.5 flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-brand px-1 text-[0.65rem] leading-none font-bold text-white ring-2 ring-surface">
-            {unread.length > 9 ? "9+" : unread.length}
-          </span>
-        )}
+        <Bell className="size-[1.15rem] shrink-0" aria-hidden />
+        {row && !compact && <span className="flex-1 text-left">Notifications</span>}
+        {unread.length > 0 &&
+          (row && !compact ? (
+            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1.5 text-[0.7rem] leading-none font-bold text-white">
+              {count}
+            </span>
+          ) : (
+            <span
+              className={cx(
+                "absolute flex h-4.5 min-w-4.5 items-center justify-center rounded-full bg-brand px-1 text-[0.65rem] leading-none font-bold text-white ring-2 ring-surface",
+                row ? "top-0.5 right-2" : "-top-0.5 -right-0.5",
+              )}
+            >
+              {count}
+            </span>
+          ))}
       </button>
 
       {open && (
         <div
           role="dialog"
           aria-label="Notifications"
-          className="fixed top-14 right-2 left-2 z-30 flex max-h-[min(32rem,calc(100dvh-5rem))] flex-col overflow-hidden rounded-2xl bg-surface shadow-lg ring-1 ring-line sm:absolute sm:top-11 sm:right-0 sm:left-auto sm:w-96"
+          className={cx(
+            "z-40 flex flex-col overflow-hidden rounded-2xl bg-surface shadow-lg ring-1 ring-line",
+            row
+              ? "absolute top-0 left-full ml-3 max-h-[min(32rem,calc(100dvh-12rem))] w-96"
+              : "fixed top-14 right-2 left-2 max-h-[min(32rem,calc(100dvh-5rem))] sm:absolute sm:top-11 sm:right-0 sm:left-auto sm:w-96",
+          )}
         >
           <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3">
             <h2 className="text-sm font-bold">Notifications</h2>

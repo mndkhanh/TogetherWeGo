@@ -25,6 +25,9 @@
   --color-marigold-soft: #fbe7ae;
   --color-owed: #2f7d4f;
   --color-owe: #a1261c;
+  /* My money's chart: a blue and red pair checked for colour-blind readers on the surface. */
+  --color-money-in: #2b7fb8;
+  --color-money-out: #c2352a;
 }
 
 @layer base {
@@ -45,5 +48,149 @@
       transition-duration: 0ms !important;
       animation-duration: 0ms !important;
     }
+  }
+}
+
+/*
+ * Stools in motion: three small moments, each tied to something happening. Skipped entirely
+ * when someone prefers less motion (they see the finished picture).
+ */
+@media (prefers-reduced-motion: no-preference) {
+  /* An empty group list: the spare stool is pulled up to the table. */
+  .stool-pull {
+    animation: stool-pull 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) 0.25s both;
+  }
+  /* Waiting: each rim drops onto the stack, the stack holds, then clears and repeats. */
+  .stool-loader-rim {
+    animation: stool-stack 1.8s ease-in-out infinite;
+    animation-delay: calc((var(--i) - 1) * 0.3s);
+  }
+  /* All settled: the stools drop into a stack, one after another, once. */
+  .stool-put-away {
+    animation: stool-drop 0.45s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+    animation-delay: calc(0.15s + (var(--i) - 1) * 0.18s);
+  }
+}
+
+@keyframes stool-pull {
+  from {
+    transform: translateX(110px) rotate(4deg);
+    opacity: 0;
+  }
+  70% {
+    transform: translateX(-6px) rotate(-1deg);
+    opacity: 1;
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes stool-stack {
+  0% {
+    transform: translateY(-40px);
+    opacity: 0;
+  }
+  20%,
+  80% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes stool-drop {
+  from {
+    transform: translateY(-36px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* ---------- Landing page: the bill demo ---------- */
+
+/* Thermal paper torn along the bottom. */
+.landing-receipt {
+  --tear: 10px;
+  mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--tear)
+      calc(var(--tear) / 2) repeat-x,
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--tear) / 2) no-repeat;
+}
+
+/* The scan line: a marigold band that passes over the bill once. */
+.landing-scan {
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in oklab, var(--color-marigold) 55%, transparent) 70%,
+    var(--color-marigold) 92%,
+    transparent
+  );
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .landing-scan {
+    animation: landing-scan 1.6s cubic-bezier(0.45, 0, 0.3, 1) 0.4s 1 both;
+  }
+  .landing-split {
+    animation: landing-rise 0.5s cubic-bezier(0.2, 0.7, 0.2, 1) 1.7s both;
+  }
+  .landing-split-row {
+    animation: landing-rise 0.35s ease-out both;
+    animation-delay: calc(2.05s + var(--row) * 0.12s);
+  }
+}
+
+@keyframes landing-scan {
+  0% {
+    transform: translateY(-100%);
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(1200%);
+    opacity: 0;
+  }
+}
+
+@keyframes landing-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The phone menu: the sidebar slides in over a fading page. */
+@media (prefers-reduced-motion: no-preference) {
+  .drawer-slide {
+    animation: drawer-slide 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .drawer-fade {
+    animation: drawer-fade 0.22s ease-out both;
+  }
+}
+
+@keyframes drawer-slide {
+  from {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes drawer-fade {
+  from {
+    opacity: 0;
   }
 }

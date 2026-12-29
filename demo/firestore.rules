@@ -3,9 +3,6 @@ rules_version = '2';
 // TogetherWeGo demo: there is no server, so these rules are the whole backend's access control.
 //
 //   groups/{groupId}                        name, ownerId, inviteCode, inviteExpiresAt, memberIds, createdAt
-//   invites/{code}                          groupId, expiresAt: the short code in a join link, /j/CODE
-//   users/{uid}                             name, altName?, photo: your profile (only you read it)
-//     notifications/{id}                    kind, groupId, by, title, body, tab, createdAt, readAt (the bell)
 //     members/{uid}                         uid, name, altName?, photo?, role, code, joinedAt
 //     expenses/{expenseId}                  description, amount, paidBy, participants, spentOn, createdBy, createdAt,
 //                                           and optionally split + weights (uneven), photos (file names in Storage), reference,
@@ -19,6 +16,14 @@ rules_version = '2';
 //     summary/balances, summary/activity    running balances and the latest change (functions only)
 //     reminders/{debtor}_{creditor}         reminder emails sent about a debt (functions only)
 //     autoReminders/{uid}                   on: weekly reminder emails to whoever owes you here
+//   invites/{code}                          groupId, expiresAt: the short code in a join link, /j/CODE
+//   users/{uid}                             name, altName?, photo: your profile (only you read it)
+//     notifications/{id}                    kind, groupId, by, title, body, tab, createdAt, readAt (the bell)
+//     entries/{id}                          kind, amount, category, note?, occurredOn, updatedAt: My money (only you)
+//     chats/{chatId}                        title, createdAt, updatedAt: your chats with the AI assistant
+//       messages/{id}                       role, text, photos?, drafts?, draftState?, createdAt (the assistant
+//                                           function writes them; you read, mark drafts, delete a chat)
+//   aiAccess/{uid}                          grantedAt, day, count: may use the AI assistant (functions only)
 //   paymentAccounts/{uid}                   your bank account and SePay key hash
 //   paymentCodes/{code}, sepayTransfers/…   server only
 //
@@ -209,6 +214,53 @@ service cloud.firestore {
           && request.resource.data.readAt == request.time;
         allow create, delete: if false;
       }
+    }
+
+    // My money: your own income and spending, for nobody's eyes but yours. Categories match
+    // src/shared/finance.ts.
+    function entryOk(data) {
+      return data.keys().hasAll(['kind', 'amount', 'category', 'occurredOn', 'updatedAt'])
+        && data.keys().hasOnly(['kind', 'amount', 'category', 'note', 'occurredOn', 'updatedAt'])
+        && money(data.amount)
+        && ((data.kind == 'in'
+              && data.category in ['salary', 'freelance', 'gift', 'refund', 'other'])
+          || (data.kind == 'out'
+              && data.category in ['food', 'transport', 'home', 'bills', 'shopping', 'health', 'fun', 'travel', 'other']))
+        && (!('note' in data) || text(data.note, 1, 200))
+        && data.occurredOn is string && data.occurredOn.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$')
+        && data.updatedAt == request.time;
+    }
+
+    match /users/{userId}/entries/{entryId} {
+      allow read, delete: if signedIn() && userId == uid();
+      allow create, update: if signedIn() && userId == uid() && entryOk(request.resource.data);
+    }
+
+    // Your chats with the AI assistant. Only the assistant function starts a chat and writes its
+    // messages; you can read them, delete a chat, and change nothing but which drafts you added
+    // or dismissed.
+    match /users/{userId}/chats/{chatId} {
+      allow read, delete: if signedIn() && userId == uid();
+      allow create, update: if false;
+
+      match /messages/{messageId} {
+        allow read, delete: if signedIn() && userId == uid();
+        allow create: if false;
+        allow update: if signedIn() && userId == uid()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['draftState'])
+          && 'drafts' in resource.data
+          && request.resource.data.draftState is list
+          && request.resource.data.draftState.size() == resource.data.drafts.size()
+          && request.resource.data.draftState.size() <= 10
+          && request.resource.data.draftState.hasOnly(['new', 'added', 'dismissed']);
+      }
+    }
+
+    // Who may use the AI assistant. Granted by hand (`pnpm ai:access`); the assistant function
+    // keeps the daily count here. You can read yours, so the app knows whether to offer it.
+    match /aiAccess/{userId} {
+      allow get: if signedIn() && userId == uid();
+      allow list, write: if false;
     }
 
     match /paymentAccounts/{ownerId} {

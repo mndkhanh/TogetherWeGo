@@ -1,5 +1,5 @@
 import * as React from "react"
-import { Navigate, useSearchParams } from "react-router"
+import { Link, Navigate, useSearchParams } from "react-router"
 
 import { StoolCircle, StoolMark } from "@/components/stool"
 import { Button, ErrorText, Field, Input, useAction } from "@/components/ui"
@@ -17,7 +17,10 @@ export function SignInPage() {
   const [params] = useSearchParams()
   const next = safeNext(params.get("next"))
   const invited = next.startsWith("/j/") || next.startsWith("/join/")
-  const [mode, setMode] = React.useState<"sign-in" | "sign-up">(invited ? "sign-up" : "sign-in")
+  // An invite link, or "Get started" on the landing page (?mode=sign-up), opens on sign-up.
+  const [mode, setMode] = React.useState<"sign-in" | "sign-up">(
+    invited || params.get("mode") === "sign-up" ? "sign-up" : "sign-in",
+  )
   const [name, setName] = React.useState("")
   const [email, setEmail] = React.useState("")
   const [password, setPassword] = React.useState("")
@@ -38,10 +41,13 @@ export function SignInPage() {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[1.1fr_1fr]">
       <aside className="flex flex-col justify-between gap-8 bg-marigold px-6 pt-6 text-ink sm:px-10 sm:pt-8 lg:px-14 lg:pt-12">
-        <p className="flex items-center gap-2 text-lg font-extrabold tracking-tight">
+        <Link
+          to="/"
+          className="flex w-fit items-center gap-2 text-lg font-extrabold tracking-tight"
+        >
           <StoolMark className="h-5 w-auto text-stool" />
           TogetherWeGo
-        </p>
+        </Link>
         <div>
           <h1 className="max-w-[14ch] text-4xl leading-[1.05] font-extrabold tracking-tight text-balance sm:text-5xl">
             {invited ? "Your friends saved you a stool." : "Pull up a stool."}

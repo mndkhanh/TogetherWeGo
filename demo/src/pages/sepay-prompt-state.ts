@@ -22,7 +22,9 @@ export function useSepayPrompt(): { show: boolean; done: () => void } {
     setAsked(true)
   }, [user.uid])
 
-  const inFlow = ["/j/", "/join/", "/settings/payments", "/help/"].some((p) => pathname.startsWith(p))
+  const inFlow = ["/j/", "/join/", "/settings/payments", "/help/"].some((p) =>
+    pathname.startsWith(p),
+  )
   const connected = account.data?.sepay != null
   return { show: !asked && !inFlow && account.data !== undefined && !connected, done }
 }

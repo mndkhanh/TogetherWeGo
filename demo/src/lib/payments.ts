@@ -214,9 +214,13 @@ export function useSepayTransfers(uid: string): Live<SepayTransfer[]> {
 // ---------- Calls to the functions ----------
 
 /** Calls a Cloud Function, loading the Functions SDK the first time. */
-export async function callFunction<In, Out>(name: string, input?: In): Promise<Out> {
+export async function callFunction<In, Out>(
+  name: string,
+  input?: In,
+  options?: { timeout?: number },
+): Promise<Out> {
   const { functions, httpsCallable } = await import("@/lib/functions")
-  return (await httpsCallable<In, Out>(functions, name)(input as In)).data
+  return (await httpsCallable<In, Out>(functions, name, options)(input as In)).data
 }
 
 export function savePaymentAccount(input: SettlementBank) {
@@ -280,7 +284,8 @@ export function callErrorMessage(error: unknown): string {
     ].includes(e.code) &&
     e.message
   ) {
-    return e.message
+    // The SDK adds the HTTP status ("… [503]"): useful in logs, noise on screen.
+    return e.message.replace(/\s*\[\d{3}\]$/, "")
   }
   if (e.code === "permission-denied") return "You don't have access to this."
   return "Something went wrong. Try again."
