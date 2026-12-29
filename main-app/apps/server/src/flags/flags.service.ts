@@ -16,6 +16,7 @@ import {
 import { type ClientFlagName, FLAGS, type FlagName, type FlagsResponse } from '@twg/shared';
 import { APP_CONFIG } from '../infra/config/app-config.module.js';
 import type { AppConfig } from '../infra/config/env.schema.js';
+import { PrismaService } from '../infra/prisma/prisma.service.js';
 
 /** Who a flag is evaluated for. Leave it empty for work that isn't for one person (jobs). */
 export interface FlagContext {
@@ -26,6 +27,12 @@ export interface FlagContext {
 type FlagConfiguration = NonNullable<ConstructorParameters<typeof InMemoryProvider>[0]>;
 
 const DOMAIN = 'twg';
+
+/** Configuration a flag's feature needs; without it the flag reads as off. */
+const REQUIRES: Partial<Record<FlagName, (config: AppConfig) => boolean>> = {
+  // Scans read the uploaded photo, so they need receipt storage as well as an OpenAI key.
+  aiScan: (config) => Boolean(config.ai && config.receipts),
+};
 const LAUNCHDARKLY_INIT_TIMEOUT_SECONDS = 5;
 
 /**
@@ -40,7 +47,10 @@ export class FlagsService implements OnModuleInit, OnApplicationShutdown {
   private readonly logger = new Logger(FlagsService.name);
   private readonly client = OpenFeature.getClient(DOMAIN);
 
-  constructor(@Inject(APP_CONFIG) private readonly config: AppConfig) {}
+  constructor(
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
+    private readonly prisma: PrismaService,
+  ) {}
 
   async onModuleInit(): Promise<void> {
     const { provider, source } = this.createProvider();
@@ -60,9 +70,23 @@ export class FlagsService implements OnModuleInit, OnApplicationShutdown {
     await OpenFeature.close();
   }
 
-  isEnabled(name: FlagName, context: FlagContext = {}): Promise<boolean> {
+  async isEnabled(name: FlagName, context: FlagContext = {}): Promise<boolean> {
+    // A feature that isn't set up on this server is off whatever the flag says.
+    const configured = REQUIRES[name];
+    if (configured && !configured(this.config)) return false;
+    // Paid features also need the person to have been granted them.
+    if (name === 'aiScan' && !(await this.hasAiAccess(context.userId))) return false;
     const flag = FLAGS[name];
     return this.client.getBooleanValue(flag.key, flag.default, toEvaluationContext(context));
+  }
+
+  private async hasAiAccess(userId: string | undefined): Promise<boolean> {
+    if (!userId) return false;
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { aiAccess: true },
+    });
+    return user?.aiAccess ?? false;
   }
 
   /** The flags the web app reads, evaluated for one user. */

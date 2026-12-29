@@ -36,7 +36,8 @@
     "gettingPaid": "Getting paid",
     "notificationSettings": "Notifications and language",
     "signOut": "Sign out",
-    "language": "Language"
+    "language": "Language",
+    "myMoney": "My money"
   },
   "language": {
     "en": "English",
@@ -106,7 +107,6 @@
     "create": "Create group"
   },
   "group": {
-    "allGroups": "All groups",
     "notInGroup": "You're not in this group",
     "notInGroupHint": "It may have been deleted, or you left or were removed. Ask a member for a new invite link.",
     "loadFailed": "Couldn't load this group.",
@@ -226,6 +226,36 @@
     "type": "Use a JPEG, PNG or WebP photo",
     "size": "Use a photo under {{mb}} MB",
     "uploadFailed": "The photo didn't upload. Try again."
+  },
+  "scan": {
+    "title": "Scan a bill or transfer",
+    "hint": "AI reads the photo and fills in the amount, date and title. You check everything before saving.",
+    "choose": "Choose a photo",
+    "working": "Working…",
+    "uploading": "Uploading the photo…",
+    "reading": "Reading the photo…",
+    "failed": "Couldn't read the photo. Fill it in yourself.",
+    "insightLabel": "What the AI saw",
+    "kind": {
+      "bill": "Bill",
+      "transfer": "Transfer",
+      "other": "Photo"
+    },
+    "dismiss": "Hide what the AI saw",
+    "someone": "Someone",
+    "sentTo": "sent to",
+    "reference": "Transfer message:",
+    "moreItems": "Show all ({{count}} more)",
+    "fewerItems": "Show fewer",
+    "otherCurrency": "The photo is in {{currency}}, so the amount wasn't filled in. Enter it in the group's currency.",
+    "filled": "Filled in: {{fields}}. Read by AI, so check it before saving.",
+    "nothingFilled": "Nothing on this photo could be filled in. The photo is still attached.",
+    "field": {
+      "title": "what it was for",
+      "amount": "amount",
+      "date": "date",
+      "note": "note"
+    }
   },
   "balances": {
     "owed": "You're owed {{amount}}",
@@ -629,5 +659,140 @@
     "heading": "Getting paid",
     "intro": "Money goes straight from their bank to yours. TogetherWeGo never holds it.",
     "loadFailed": "Couldn't load your bank details."
+  },
+  "landing": {
+    "skip": "Skip to the content",
+    "navLabel": "Account",
+    "openApp": "Open the app",
+    "getStarted": "Get started",
+    "newBadge": "New: AI reads your bills",
+    "headline": "Snap the bill. Everyone knows their share.",
+    "pitch": "TogetherWeGo is for nights out with friends: take a photo of the bill, AI fills in the expense, and the app works out who owes whom. Settle up by bank transfer.",
+    "startGroup": "Start a group",
+    "haveAccount": "I have an account",
+    "free": "Free to use, in Vietnamese and English, and it installs on your phone.",
+    "demoLabel": "A bill for 480.000 ₫ from Bún chả Cô Ba, read by AI and split four ways: 120.000 ₫ each for Lan, Minh, Huy and Thảo.",
+    "demoRead": "Read from the photo",
+    "demoSplit": "Split equally, 4 people",
+    "stepsTitle": "From the table to settled in three steps",
+    "steps": {
+      "snap": {
+        "title": "Snap the bill",
+        "body": "Photograph the bill or receipt. AI reads the shop, the total and the date, and keeps the photo with the expense."
+      },
+      "split": {
+        "title": "Split it your way",
+        "body": "Equally, by exact amounts, by percentage or by shares. Everyone sees their balance update straight away."
+      },
+      "settle": {
+        "title": "Settle by bank transfer",
+        "body": "Tap Pay for a VietQR code with the amount and a payment code. When the money lands, the debt is marked paid."
+      }
+    },
+    "transferTitle": "A transfer screenshot works too",
+    "transferBody": "Paid the homestay deposit from your banking app? Scan the screenshot. AI reads the amount, who sent it to whom, and the transfer message, so the expense is right first time.",
+    "transferDemoLabel": "A Vietcombank screenshot of a 120.000 VND transfer to Tran Thi Lan, and what the scan read from it.",
+    "transferSummary": "Minh paid Lan 120.000 ₫ for his share of the bún chả.",
+    "moreTitle": "Everything else a night out needs",
+    "features": {
+      "plans": {
+        "title": "Plans and RSVPs",
+        "body": "Set the time and place, and see who's going, who's a maybe and who can't make it."
+      },
+      "qr": {
+        "title": "Pay with a QR code",
+        "body": "Money goes straight from friend to friend by bank transfer. The app never holds it."
+      },
+      "reminders": {
+        "title": "Gentle reminders",
+        "body": "A Monday email to anyone who still owes, and reminders before each plan."
+      },
+      "history": {
+        "title": "Every change kept",
+        "body": "Edits and deletions stay in the history, so nobody wonders where a number came from."
+      },
+      "languages": {
+        "title": "Vietnamese and English",
+        "body": "Each person picks their language. Amounts keep their currency's format."
+      },
+      "install": {
+        "title": "Install it like an app",
+        "body": "Add it to your home screen. It opens fast and works on any phone."
+      }
+    },
+    "privacyTitle": "What happens to your photo",
+    "privacy": {
+      "openai": "The photo is stored privately with the expense. To read it, it's sent to OpenAI, which doesn't keep it.",
+      "review": "AI only suggests. Nothing is saved until you check the form and save it yourself.",
+      "money": "TogetherWeGo never touches your money: every payment goes bank to bank."
+    },
+    "ctaTitle": "Pull up a stool. We'll keep the tab.",
+    "footer": "Made for sidewalk dinners, trips and everything in between."
+  },
+  "finance": {
+    "title": "My money",
+    "privateNote": "Only you can see this page.",
+    "addIn": "Money in",
+    "addOut": "Money out",
+    "in": "Money in",
+    "out": "Money out",
+    "month": "Month",
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "currency": "Currency",
+    "loadFailed": "Couldn't load your money. Reload to try again.",
+    "outBreakdown": "{{personal}} yours, {{groups}} your share in groups",
+    "leftOver": "Left over",
+    "settled": "Settled up this month: {{out}} sent, {{in}} received",
+    "trendTitle": "The last six months",
+    "showTable": "Show as a table",
+    "showChart": "Show as a chart",
+    "barLabel": "{{month}}: {{in}} in, {{out}} out",
+    "whereTitle": "Where it went",
+    "whereHint": "Your own spending, and your share of what your groups spent.",
+    "nothingSpent": "Nothing spent this month yet.",
+    "groupShare": "Your share in groups",
+    "groupsTitle": "Your groups",
+    "groupsHint": "Right now you're owed {{owed}} and you owe {{owe}}.",
+    "noGroups": "You're not in any groups yet.",
+    "archived": "Archived",
+    "yourShare": "Your share this month: {{amount}}",
+    "owedYou": "Owed {{amount}}",
+    "youOwe": "You owe {{amount}}",
+    "settledUp": "Settled up",
+    "entriesTitle": "Your own entries",
+    "emptyTitle": "Nothing recorded this month",
+    "emptyBody": "Add your pay, a coffee, rent: anything that isn't shared with a group. Only you will see it.",
+    "category": {
+      "salary": "Salary",
+      "freelance": "Side work",
+      "gift": "Gift",
+      "refund": "Refund",
+      "food": "Food and drink",
+      "transport": "Transport",
+      "home": "Home and rent",
+      "bills": "Bills",
+      "shopping": "Shopping",
+      "health": "Health",
+      "fun": "Going out",
+      "travel": "Travel",
+      "other": "Other"
+    },
+    "entry": {
+      "addTitle": "Add to your money",
+      "editTitle": "Edit entry",
+      "private": "Only you can see this. It never appears in any group.",
+      "kind": "Money in or out",
+      "category": "Category",
+      "notePlaceholder": "Coffee with Lan, December pay",
+      "save": "Add",
+      "added": "Added",
+      "updated": "Entry updated",
+      "actions": "Entry actions",
+      "edit": "Edit",
+      "delete": "Delete entry",
+      "deleteTitle": "Delete this entry?",
+      "deleteBody": "The {{amount}} entry is removed for good. Your groups aren't affected."
+    }
   }
 }

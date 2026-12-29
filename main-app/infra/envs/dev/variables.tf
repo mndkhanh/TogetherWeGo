@@ -61,3 +61,10 @@ variable "enable_waf" {
   type        = bool
   default     = false
 }
+
+variable "openai_api_key" {
+  description = "OpenAI API key for the AI photo scan. Empty: the scan is turned off."
+  type        = string
+  default     = ""
+  sensitive   = true
+}

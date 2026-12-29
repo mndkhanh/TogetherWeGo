@@ -192,7 +192,7 @@ function Paid({
   const short = paid < settlement.amount
   return (
     <div className="flex flex-col items-center gap-3 py-4 text-center">
-      <CircleCheckIcon className="size-12 text-primary" aria-hidden />
+      <CircleCheckIcon className="size-12 text-positive" aria-hidden />
       <p className="text-2xl font-extrabold tracking-tight tabular-nums">
         {money(paid, settlement.currency)}
       </p>

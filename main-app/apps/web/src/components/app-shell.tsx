@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query"
 import type { MeResponse } from "@twg/shared"
-import { BanknoteIcon, BellIcon, LanguagesIcon, LogOutIcon } from "lucide-react"
+import { BanknoteIcon, BellIcon, LanguagesIcon, LogOutIcon, WalletIcon } from "lucide-react"
 import * as React from "react"
 import { useTranslation } from "react-i18next"
-import { useNavigate } from "react-router"
+import { Link, useNavigate } from "react-router"
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { Button } from "@/components/ui/button"
@@ -16,6 +16,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { tintFor } from "@/components/member-avatars"
 import { NotificationBell } from "@/components/notifications/notification-bell"
 import { Wordmark } from "@/components/wordmark"
 import { api } from "@/lib/api"
@@ -49,7 +50,7 @@ function AccountMenu({ user }: { user: MeResponse }) {
       >
         <Avatar>
           {user.avatarUrl && <AvatarImage src={user.avatarUrl} alt="" />}
-          <AvatarFallback>{initials(user.name)}</AvatarFallback>
+          <AvatarFallback className={tintFor(user.id)}>{initials(user.name)}</AvatarFallback>
         </Avatar>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-56">
@@ -61,6 +62,10 @@ function AccountMenu({ user }: { user: MeResponse }) {
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>
+          <DropdownMenuItem onClick={() => void navigate("/finance")}>
+            <WalletIcon />
+            {t("shell.myMoney")}
+          </DropdownMenuItem>
           <DropdownMenuItem onClick={() => void navigate("/settings/payments")}>
             <BanknoteIcon />
             {t("shell.gettingPaid")}
@@ -87,6 +92,24 @@ function AccountMenu({ user }: { user: MeResponse }) {
   )
 }
 
+/** The private finance page, one tap from anywhere. */
+function MyMoneyLink() {
+  const { t } = useTranslation()
+  return (
+    <Button
+      variant="ghost"
+      size="lg"
+      className="px-2 sm:px-3"
+      nativeButton={false}
+      render={<Link to="/finance" />}
+      aria-label={t("shell.myMoney")}
+    >
+      <WalletIcon data-icon="inline-start" />
+      <span className="hidden sm:inline">{t("shell.myMoney")}</span>
+    </Button>
+  )
+}
+
 export function AppShell({ children }: { children: React.ReactNode }) {
   const user = useMe()
   return (
@@ -95,6 +118,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-6">
           <Wordmark />
           <div className="flex items-center gap-1">
+            <MyMoneyLink />
             <NotificationBell />
             <AccountMenu user={user} />
           </div>

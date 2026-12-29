@@ -9,6 +9,9 @@ github_repository = "mndkhanh/TogetherWeGo"
 # Unset: every flag keeps its default. Better: export TF_VAR_launchdarkly_sdk_key.
 # launchdarkly_sdk_key = ""
 
+# Optional AI photo scan (OpenAI). Unset: the scan is off. Better: export TF_VAR_openai_api_key.
+# openai_api_key = ""
+
 # CloudWatch alarms by email (each address confirms an SNS subscription first).
 # alarm_emails = ["you@example.com"]
 

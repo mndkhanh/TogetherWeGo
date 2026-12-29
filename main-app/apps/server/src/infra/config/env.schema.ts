@@ -57,6 +57,11 @@ export const envSchema = z
     LAUNCHDARKLY_SDK_KEY: optionalString,
     /** Local/test flag values without LaunchDarkly, e.g. "receipt-uploads=false,sepay-auto-confirm=true". */
     FEATURE_FLAGS: optionalString,
+
+    /** OpenAI API key for reading bill and transfer photos. Unset: the AI scan is turned off. */
+    OPENAI_API_KEY: optionalString,
+    /** A vision model that supports structured outputs. */
+    OPENAI_MODEL: z.string().min(1).default('gpt-5.4-mini'),
   })
   .transform((env, ctx) => {
     let databaseUrl = env.DATABASE_URL;
@@ -125,6 +130,7 @@ export const envSchema = z
         ? { bucket: env.RECEIPTS_BUCKET, region: env.AWS_REGION, endpoint: env.S3_ENDPOINT }
         : undefined,
       flags: { launchDarklySdkKey: env.LAUNCHDARKLY_SDK_KEY, overrides: flagOverrides },
+      ai: env.OPENAI_API_KEY ? { apiKey: env.OPENAI_API_KEY, model: env.OPENAI_MODEL } : undefined,
     };
   });
 

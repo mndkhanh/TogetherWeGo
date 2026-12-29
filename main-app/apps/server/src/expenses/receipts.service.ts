@@ -117,14 +117,28 @@ export class ReceiptsService implements OnModuleInit {
    */
   async assertAttachable(groupId: string, key: string): Promise<void> {
     const { s3, bucket } = this.require();
-    const pattern = new RegExp(`^receipts/${groupId}/${UUID}\\.(jpg|png|webp)$`);
-    if (!pattern.test(key)) {
-      throw new BadRequestException('That receipt upload is not valid. Upload the photo again.');
-    }
+    this.assertGroupKey(groupId, key);
     try {
       await s3.send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
     } catch {
       throw new BadRequestException('The receipt photo didn’t finish uploading. Try again.');
+    }
+  }
+
+  /**
+   * Reads a photo this API issued for this group, for the AI scan. Receipts are at most
+   * MAX_RECEIPT_BYTES (the upload policy pins that), so reading it into memory is fine.
+   */
+  async read(groupId: string, key: string): Promise<{ bytes: Uint8Array; contentType: string }> {
+    const { s3, bucket } = this.require();
+    this.assertGroupKey(groupId, key);
+    try {
+      const object = await s3.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+      if (!object.Body || (object.ContentLength ?? 0) > MAX_RECEIPT_BYTES) throw new Error('empty');
+      const bytes = await object.Body.transformToByteArray();
+      return { bytes, contentType: object.ContentType ?? 'image/jpeg' };
+    } catch {
+      throw new BadRequestException('The photo didn’t finish uploading. Try again.');
     }
   }
 
@@ -135,6 +149,14 @@ export class ReceiptsService implements OnModuleInit {
       new GetObjectCommand({ Bucket: this.bucket, Key: key, ResponseContentDisposition: 'inline' }),
       { expiresIn: VIEW_TTL_SECONDS },
     );
+  }
+
+  /** Only keys this API issued for this group, so nobody can use another group's photo. */
+  private assertGroupKey(groupId: string, key: string): void {
+    const pattern = new RegExp(`^receipts/${groupId}/${UUID}\\.(jpg|png|webp)$`);
+    if (!pattern.test(key)) {
+      throw new BadRequestException('That receipt upload is not valid. Upload the photo again.');
+    }
   }
 
   private require(): { s3: S3Client; bucket: string } {

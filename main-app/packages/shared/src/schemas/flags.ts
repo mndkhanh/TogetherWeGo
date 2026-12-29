@@ -10,6 +10,8 @@ export const FLAGS = {
   weeklyDebtReminders: { key: 'weekly-debt-reminders', default: true, client: false },
   /** Kill switch: attaching receipt photos to expenses (S3 uploads). */
   receiptUploads: { key: 'receipt-uploads', default: true, client: true },
+  /** Kill switch: reading bill and transfer photos with AI (OpenAI). Also off without an API key. */
+  aiScan: { key: 'ai-scan', default: true, client: true },
 } as const satisfies Record<string, { key: string; default: boolean; client: boolean }>;
 
 export type FlagName = keyof typeof FLAGS;

@@ -2,7 +2,7 @@ import * as React from "react"
 import { useNavigate } from "react-router"
 import { useTranslation } from "react-i18next"
 
-import { Spinner } from "@/components/ui/spinner"
+import { StoolLoader } from "@/components/stools"
 import { useAuth } from "@/lib/auth"
 import { peekReturnTo } from "@/lib/return-to"
 
@@ -20,7 +20,7 @@ export function AuthCallbackPage() {
 
   return (
     <div className="flex min-h-svh items-center justify-center gap-3 text-muted-foreground">
-      <Spinner />
+      <StoolLoader className="h-8" />
       {t("auth.signingIn")}
     </div>
   )

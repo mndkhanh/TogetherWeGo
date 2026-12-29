@@ -1,3 +1,4 @@
+import type * as React from "react"
 import { useTranslation } from "react-i18next"
 import { cn } from "@/lib/utils"
 
@@ -62,6 +63,7 @@ function Stack({ x, colors, floor }: { x: number; colors: string[]; floor: numbe
 const RED = "var(--stool-red)"
 const PALE = "var(--stool-cream)"
 const DEEP = "var(--stool-deep)"
+const YELLOW = "var(--stool-yellow)"
 
 /** The app icon: one stool, in the current text color unless told otherwise. */
 export function StoolMark({ className }: { className?: string }) {
@@ -73,9 +75,20 @@ export function StoolMark({ className }: { className?: string }) {
   )
 }
 
-export function StoolScene({ className }: { className?: string }) {
+export function StoolScene({
+  className,
+  animated = false,
+  onCard = false,
+}: {
+  className?: string
+  /** Slide the last stool out of the stack once, as if someone pulled it up for you. */
+  animated?: boolean
+  /** Drawn for marigold; on a cream or dark card the cream stools become marigold to stay visible. */
+  onCard?: boolean
+}) {
   const { t } = useTranslation()
   const floor = 190
+  const pale = onCard ? YELLOW : PALE
   return (
     <svg
       viewBox="0 0 440 200"
@@ -83,11 +96,76 @@ export function StoolScene({ className }: { className?: string }) {
       role="img"
       aria-label={t("scene.stools")}
     >
-      <Stack x={0} floor={floor} colors={[RED, RED, PALE, RED, RED, PALE]} />
-      <Stack x={134} floor={floor} colors={[PALE, DEEP, PALE, DEEP]} />
+      <Stack x={0} floor={floor} colors={[RED, RED, pale, RED, RED, pale]} />
+      <Stack x={134} floor={floor} colors={[pale, DEEP, pale, DEEP]} />
       {/* The one pulled out from the stack, waiting for someone to sit. */}
-      <Stool x={300} y={floor - STOOL_HEIGHT} color={RED} />
+      <g className={animated ? "stool-pull" : undefined}>
+        <Stool x={300} y={floor - STOOL_HEIGHT} color={RED} />
+      </g>
       <rect x={0} y={floor} width={440} height={3} rx={1.5} fill={DEEP} opacity={0.35} />
+    </svg>
+  )
+}
+
+/**
+ * Waiting: stools stack up one at a time, then start again. Only for waits of a few seconds
+ * with a text label beside it (the label says what's happening; this just shows it's alive).
+ */
+export function StoolLoader({
+  className,
+  onYellow = false,
+}: {
+  className?: string
+  /** On a marigold badge the yellow stool would vanish, so use cream there instead. */
+  onYellow?: boolean
+}) {
+  const floor = 150
+  const colors = [RED, onYellow ? PALE : YELLOW, RED]
+  return (
+    <svg viewBox="0 0 120 150" className={cn("h-[1.25em] w-auto shrink-0", className)} aria-hidden>
+      {colors
+        .map((color, index) => (
+          <g
+            key={index}
+            className={index > 0 ? "stool-loader-rim" : undefined}
+            style={{ "--i": index } as React.CSSProperties}
+          >
+            <Stool
+              x={0}
+              y={floor - STOOL_HEIGHT - index * NEST_OFFSET * 1.6}
+              color={color}
+              nested={index > 0}
+            />
+          </g>
+        ))
+        .reverse()}
+    </svg>
+  )
+}
+
+/** Everyone's square: the stools get stacked away, once. */
+export function StoolsPutAway({ className }: { className?: string }) {
+  const floor = 140
+  // Not cream: it disappears on a cream card. Marigold reads in both themes.
+  const colors = [RED, YELLOW, RED, YELLOW]
+  return (
+    <svg viewBox="0 0 120 140" className={cn("h-14 w-auto shrink-0", className)} aria-hidden>
+      {colors
+        .map((color, index) => (
+          <g
+            key={index}
+            className={index > 0 ? "stool-put-away" : undefined}
+            style={{ "--i": index } as React.CSSProperties}
+          >
+            <Stool
+              x={0}
+              y={floor - STOOL_HEIGHT - index * NEST_OFFSET}
+              color={color}
+              nested={index > 0}
+            />
+          </g>
+        ))
+        .reverse()}
     </svg>
   )
 }

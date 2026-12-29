@@ -7,6 +7,7 @@ import { OriginVerifyMiddleware } from './common/origin-verify.middleware.js';
 import { EventsModule } from './events/events.module.js';
 import { ExpensesModule } from './expenses/expenses.module.js';
 import { FlagsController } from './flags/flags.controller.js';
+import { FinanceModule } from './finance/finance.module.js';
 import { FlagsModule } from './flags/flags.module.js';
 import { GroupsModule } from './groups/groups.module.js';
 import { HealthController } from './health/health.controller.js';
@@ -49,6 +50,7 @@ import { UsersModule } from './users/users.module.js';
     ExpensesModule,
     PaymentsModule,
     EventsModule,
+    FinanceModule,
   ],
   controllers: [HealthController, FlagsController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

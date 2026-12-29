@@ -19,6 +19,8 @@ import {
   type ListExpensesQuery,
   type ReceiptUploadInput,
   type ReceiptUploadResponse,
+  type ScanReceiptInput,
+  type ScanResult,
   simplifyDebts,
   updateExpenseSchema,
 } from '@twg/shared';
@@ -41,6 +43,7 @@ import {
   toPerson,
 } from './expense-mappers.js';
 import { lockActiveMembers, lockGroup, netBalances } from './ledger.js';
+import { ReceiptReaderService } from './receipt-reader.service.js';
 import { ReceiptsService } from './receipts.service.js';
 
 const NOT_FOUND = 'Expense not found';
@@ -54,6 +57,7 @@ export class ExpensesService {
     private readonly receipts: ReceiptsService,
     private readonly outbox: OutboxService,
     private readonly flags: FlagsService,
+    private readonly reader: ReceiptReaderService,
   ) {}
 
   async list(
@@ -267,6 +271,16 @@ export class ExpensesService {
       throw new ServiceUnavailableException('Receipt photos aren’t available right now');
     }
     return this.receipts.createUpload(groupId, input);
+  }
+
+  /** Reads an uploaded bill or transfer photo with AI and suggests what to fill in. Saves nothing. */
+  async scanReceipt(groupId: string, userId: string, input: ScanReceiptInput): Promise<ScanResult> {
+    const { group } = await this.access.require(groupId, userId, { requireActive: true });
+    if (!(await this.flags.isEnabled('aiScan', { userId, groupId }))) {
+      throw new ServiceUnavailableException('AI scanning isn’t available right now');
+    }
+    const photo = await this.receipts.read(groupId, input.key);
+    return this.reader.read(photo, group.currency as Currency, input.locale ?? 'en');
   }
 
   // ---------- helpers ----------

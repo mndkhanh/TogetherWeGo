@@ -70,6 +70,19 @@ variable "launchdarkly_sdk_key" {
   sensitive   = true
 }
 
+variable "openai_api_key" {
+  description = "OpenAI API key for the AI photo scan. Empty: the scan is turned off."
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
+variable "openai_model" {
+  description = "OpenAI vision model for the photo scan."
+  type        = string
+  default     = "gpt-5.4-mini"
+}
+
 variable "receipts_bucket_name" {
   type = string
 }
@@ -113,6 +126,7 @@ data "aws_region" "current" {}
 locals {
   google_enabled       = var.google_client_id != "" && var.google_client_secret != ""
   launchdarkly_enabled = var.launchdarkly_sdk_key != ""
+  openai_enabled       = var.openai_api_key != ""
 }
 
 # ---------- Secrets ----------
@@ -138,6 +152,7 @@ resource "aws_secretsmanager_secret_version" "app" {
     },
     local.google_enabled ? { GOOGLE_CLIENT_SECRET = var.google_client_secret } : {},
     local.launchdarkly_enabled ? { LAUNCHDARKLY_SDK_KEY = var.launchdarkly_sdk_key } : {},
+    local.openai_enabled ? { OPENAI_API_KEY = var.openai_api_key } : {},
   ))
 }
 
@@ -256,6 +271,7 @@ locals {
       { name = "MAIL_FROM", value = var.mail_from },
     ],
     local.google_enabled ? [{ name = "GOOGLE_CLIENT_ID", value = var.google_client_id }] : [],
+    local.openai_enabled ? [{ name = "OPENAI_MODEL", value = var.openai_model }] : [],
   )
 
   secrets = concat(
@@ -271,6 +287,9 @@ locals {
     ] : [],
     local.launchdarkly_enabled ? [
       { name = "LAUNCHDARKLY_SDK_KEY", valueFrom = "${aws_secretsmanager_secret.app.arn}:LAUNCHDARKLY_SDK_KEY::" },
+    ] : [],
+    local.openai_enabled ? [
+      { name = "OPENAI_API_KEY", valueFrom = "${aws_secretsmanager_secret.app.arn}:OPENAI_API_KEY::" },
     ] : [],
   )
 

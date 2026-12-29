@@ -36,7 +36,10 @@ export function formErrorMessage(error: unknown): string | null {
   if (error instanceof ApiError) {
     if (error.status === 400 && error.issues.length > 0) return null
     if (error.status === 429) return i18n.t("errors.tooMany")
-    if (error.status >= 500) return i18n.t("errors.server")
+    // A 503 is the API saying on purpose that something is off right now (AI scanning, receipt
+    // photos), with a sentence that says what to do. Other 5xx (and a proxy's bare 503) stay generic.
+    const explained = error.status === 503 && !error.message.startsWith("Request failed")
+    if (error.status >= 500 && !explained) return i18n.t("errors.server")
     return translateMessage(error.message)
   }
   return i18n.t("errors.offline")

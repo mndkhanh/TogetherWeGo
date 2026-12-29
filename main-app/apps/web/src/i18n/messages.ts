@@ -100,6 +100,13 @@ const EXACT: Record<string, string> = {
     "Chỉ hai người trong khoản thanh toán mới huỷ được",
   "Payment not found": "Không tìm thấy khoản thanh toán",
   "Receipt photos aren’t available right now": "Hiện chưa dùng được ảnh hoá đơn",
+  "AI scanning isn’t available right now": "Hiện chưa dùng được tính năng quét bằng AI",
+  "AI scanning isn’t set up": "Tính năng quét bằng AI chưa được thiết lập",
+  "Couldn’t read the photo right now. Try again, or fill it in yourself.":
+    "Chưa đọc được ảnh lúc này. Thử lại, hoặc tự điền nhé.",
+  "Couldn’t make sense of that photo. Fill it in yourself.":
+    "Không hiểu được ảnh này. Bạn tự điền nhé.",
+  "The photo didn’t finish uploading. Try again.": "Ảnh chưa tải lên xong. Thử lại nhé.",
   "Someone else changed this event. Reload to see the latest version.":
     "Có người vừa thay đổi sự kiện này. Tải lại để xem bản mới nhất.",
   "Someone else changed this expense. Reload to see the latest version.":

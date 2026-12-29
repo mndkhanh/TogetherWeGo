@@ -20,7 +20,8 @@
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev && prisma generate",
     "prisma:deploy": "prisma migrate deploy",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "ai:access": "node --env-file .env scripts/ai-access.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1175.0",
@@ -51,6 +52,7 @@
     "ioredis": "^6.0.0",
     "nestjs-pino": "^5.3.2",
     "nodemailer": "^10.6.1",
+    "openai": "^7.82.1",
     "pg": "^8.23.1",
     "pino": "^10.4.0",
     "pino-http": "^11.0.0",
