@@ -43,6 +43,13 @@ variable "google_client_secret" {
   sensitive = true
 }
 
+variable "launchdarkly_sdk_key" {
+  description = "LaunchDarkly server-side SDK key for this environment. Empty: feature flags use their defaults."
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
 variable "alarm_emails" {
   description = "Who gets CloudWatch alarms. Each address must confirm the SNS subscription email."
   type        = list(string)

@@ -99,6 +99,95 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+  # Snyk: open-source dependencies, our own code (SAST), the server image and Terraform.
+  # High and critical issues fail CI, and Deploy dev only runs after CI passes.
+  # Needs the SNYK_TOKEN repository secret; without it (forks, before setup) the scans are skipped.
+  security:
+    name: Snyk security scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write # upload results to the Security tab
+    defaults:
+      run:
+        working-directory: main-app
+    env:
+      SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
+      SNYK_ARGS: --severity-threshold=high
+    steps:
+      - id: token
+        name: Check for SNYK_TOKEN
+        run: |
+          if [ -z "$SNYK_TOKEN" ]; then
+            echo "::warning::SNYK_TOKEN is not set, so the Snyk scans are skipped."
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+        working-directory: .
+
+      - uses: actions/checkout@v4
+        if: steps.token.outputs.enabled == 'true'
+      - uses: pnpm/action-setup@v4
+        if: steps.token.outputs.enabled == 'true'
+        with:
+          package_json_file: main-app/package.json
+      - uses: actions/setup-node@v4
+        if: steps.token.outputs.enabled == 'true'
+        with:
+          node-version-file: main-app/.nvmrc
+          cache: pnpm
+          cache-dependency-path: main-app/pnpm-lock.yaml
+      - name: Install dependencies and the Snyk CLI
+        if: steps.token.outputs.enabled == 'true'
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts
+          npm install --global snyk@1
+          mkdir -p snyk
+
+      # Every scan runs even if an earlier one failed, so one run shows everything.
+      - name: Dependencies (snyk test)
+        if: ${{ !cancelled() && steps.token.outputs.enabled == 'true' }}
+        run: snyk test --all-projects $SNYK_ARGS --sarif-file-output=snyk/deps.sarif
+      - name: Code (snyk code test)
+        if: ${{ !cancelled() && steps.token.outputs.enabled == 'true' }}
+        run: snyk code test $SNYK_ARGS --sarif-file-output=snyk/code.sarif
+      - name: Terraform (snyk iac test)
+        if: ${{ !cancelled() && steps.token.outputs.enabled == 'true' }}
+        run: snyk iac test infra $SNYK_ARGS --sarif-file-output=snyk/iac.sarif
+
+      - uses: docker/setup-buildx-action@v3
+        if: ${{ !cancelled() && steps.token.outputs.enabled == 'true' }}
+      - name: Build the server image for scanning
+        if: ${{ !cancelled() && steps.token.outputs.enabled == 'true' }}
+        uses: docker/build-push-action@v6
+        with:
+          context: main-app
+          file: main-app/docker/server.Dockerfile
+          load: true
+          tags: twg-server:ci
+          cache-from: type=gha
+      - name: Server image (snyk container test)
+        if: ${{ !cancelled() && steps.token.outputs.enabled == 'true' }}
+        run: >-
+          snyk container test twg-server:ci --file=docker/server.Dockerfile $SNYK_ARGS
+          --sarif-file-output=snyk/container.sarif
+
+      # On main, keep a snapshot in Snyk so it alerts when a new vulnerability affects us.
+      - name: Monitor dependencies (main only)
+        if: ${{ !cancelled() && steps.token.outputs.enabled == 'true' && github.event_name == 'push' }}
+        run: snyk monitor --all-projects
+
+      # Code scanning needs a public repository or GitHub Advanced Security; a failed upload
+      # doesn't fail the job.
+      - name: Upload results to the Security tab
+        if: ${{ !cancelled() && steps.token.outputs.enabled == 'true' && hashFiles('main-app/snyk/*.sarif') != '' }}
+        continue-on-error: true
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: main-app/snyk
+
   terraform:
     name: Terraform fmt + validate
     runs-on: ubuntu-latest

@@ -4,6 +4,7 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  ServiceUnavailableException,
 } from '@nestjs/common';
 import {
   type BalancesResponse,
@@ -22,6 +23,7 @@ import {
   updateExpenseSchema,
 } from '@twg/shared';
 import { parseOrThrow } from '../common/zod-validation.pipe.js';
+import { FlagsService } from '../flags/flags.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { GroupAccessService } from '../groups/group-access.service.js';
 import { PrismaService } from '../infra/prisma/prisma.service.js';
@@ -51,6 +53,7 @@ export class ExpensesService {
     private readonly access: GroupAccessService,
     private readonly receipts: ReceiptsService,
     private readonly outbox: OutboxService,
+    private readonly flags: FlagsService,
   ) {}
 
   async list(
@@ -260,6 +263,9 @@ export class ExpensesService {
     input: ReceiptUploadInput,
   ): Promise<ReceiptUploadResponse> {
     await this.access.require(groupId, userId, { requireActive: true });
+    if (!(await this.flags.isEnabled('receiptUploads', { userId, groupId }))) {
+      throw new ServiceUnavailableException('Receipt photos aren’t available right now');
+    }
     return this.receipts.createUpload(groupId, input);
   }
 

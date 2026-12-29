@@ -60,6 +60,7 @@ import {
   useUpdateExpense,
 } from "@/lib/expenses"
 import { formatEventTime, useEvents } from "@/lib/events"
+import { useFlag } from "@/lib/flags"
 import { type FieldErrors, formErrorMessage, toFieldErrors, validate } from "@/lib/form-errors"
 
 const NO_EVENT = "none"
@@ -264,6 +265,8 @@ export function ExpenseFormDialog({
       : null
   const previewAmounts = new Map(preview?.ok ? preview.splits.map((s) => [s.userId, s.amount]) : [])
   const hint = remainderHint(state, amount, entries, currency, t)
+
+  const receiptUploads = useFlag("receiptUploads")
 
   async function onPickReceipt(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
@@ -555,55 +558,58 @@ export function ExpenseFormDialog({
               <FieldError>{fieldErrors.note}</FieldError>
             </Field>
 
-            <Field>
-              <FieldLabel>{t("expenseForm.receiptPhoto")}</FieldLabel>
-              <input
-                ref={fileInput}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="sr-only"
-                tabIndex={-1}
-                onChange={(e) => void onPickReceipt(e)}
-              />
-              {state.receiptKey ? (
-                <div className="flex items-center gap-3">
-                  {state.receiptPreview && (
-                    <img
-                      src={state.receiptPreview}
-                      alt={t("expenseForm.receipt")}
-                      className="size-16 rounded-md border object-cover"
-                    />
-                  )}
+            {/* With uploads switched off, an expense that already has a photo can still drop it. */}
+            {(receiptUploads || state.receiptKey) && (
+              <Field>
+                <FieldLabel>{t("expenseForm.receiptPhoto")}</FieldLabel>
+                <input
+                  ref={fileInput}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  tabIndex={-1}
+                  onChange={(e) => void onPickReceipt(e)}
+                />
+                {state.receiptKey ? (
+                  <div className="flex items-center gap-3">
+                    {state.receiptPreview && (
+                      <img
+                        src={state.receiptPreview}
+                        alt={t("expenseForm.receipt")}
+                        className="size-16 rounded-md border object-cover"
+                      />
+                    )}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        setState((s) => ({ ...s, receiptKey: null, receiptPreview: null }))
+                      }
+                    >
+                      <XIcon data-icon="inline-start" />
+                      {t("expenseForm.removePhoto")}
+                    </Button>
+                  </div>
+                ) : (
                   <Button
                     type="button"
                     variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      setState((s) => ({ ...s, receiptKey: null, receiptPreview: null }))
-                    }
+                    className="w-fit"
+                    disabled={uploading}
+                    onClick={() => fileInput.current?.click()}
                   >
-                    <XIcon data-icon="inline-start" />
-                    {t("expenseForm.removePhoto")}
+                    {uploading ? (
+                      <Spinner data-icon="inline-start" />
+                    ) : (
+                      <ImageIcon data-icon="inline-start" />
+                    )}
+                    {uploading ? t("expenseForm.uploading") : t("expenseForm.addPhoto")}
                   </Button>
-                </div>
-              ) : (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-fit"
-                  disabled={uploading}
-                  onClick={() => fileInput.current?.click()}
-                >
-                  {uploading ? (
-                    <Spinner data-icon="inline-start" />
-                  ) : (
-                    <ImageIcon data-icon="inline-start" />
-                  )}
-                  {uploading ? t("expenseForm.uploading") : t("expenseForm.addPhoto")}
-                </Button>
-              )}
-              <FieldError>{fieldErrors.receiptKey}</FieldError>
-            </Field>
+                )}
+                <FieldError>{fieldErrors.receiptKey}</FieldError>
+              </Field>
+            )}
           </FieldGroup>
 
           <DialogFooter>

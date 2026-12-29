@@ -49,6 +49,28 @@ describe('loadConfig', () => {
     expect(config.google?.redirectUri).toBe('http://localhost:5173/v1/auth/google/callback');
   });
 
+  it('parses FEATURE_FLAGS overrides', () => {
+    const config = loadConfig({
+      ...base,
+      DATABASE_URL: 'postgresql://x',
+      FEATURE_FLAGS: ' receipt-uploads=false, sepay-auto-confirm=true ',
+    });
+    expect(config.flags).toEqual({
+      launchDarklySdkKey: undefined,
+      overrides: { 'receipt-uploads': false, 'sepay-auto-confirm': true },
+    });
+  });
+
+  it('rejects unknown or malformed FEATURE_FLAGS', () => {
+    const env = { ...base, DATABASE_URL: 'postgresql://x' };
+    expect(() => loadConfig({ ...env, FEATURE_FLAGS: 'no-such-flag=true' })).toThrow(
+      /unknown flag "no-such-flag"/,
+    );
+    expect(() => loadConfig({ ...env, FEATURE_FLAGS: 'receipt-uploads=off' })).toThrow(
+      /flag-key=true or flag-key=false/,
+    );
+  });
+
   it('refuses insecure cookies in production', () => {
     expect(() =>
       loadConfig({

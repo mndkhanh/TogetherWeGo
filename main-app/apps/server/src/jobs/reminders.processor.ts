@@ -1,6 +1,7 @@
 import { InjectQueue, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Logger, type OnApplicationBootstrap } from '@nestjs/common';
 import type { Job, Queue } from 'bullmq';
+import { FlagsService } from '../flags/flags.service.js';
 import type { EventReminderJob } from '../reminders/event-reminder-planner.service.js';
 import { RemindersService } from '../reminders/reminders.service.js';
 import { QUEUES } from './queues.js';
@@ -20,6 +21,7 @@ export class RemindersProcessor extends WorkerHost implements OnApplicationBoots
   constructor(
     private readonly reminders: RemindersService,
     @InjectQueue(QUEUES.reminders) private readonly queue: Queue,
+    private readonly flags: FlagsService,
   ) {
     super();
   }
@@ -50,6 +52,11 @@ export class RemindersProcessor extends WorkerHost implements OnApplicationBoots
         return;
       }
       case 'debts': {
+        // Kill switch: skip this week's run; the scheduler stays, so turning it back on is enough.
+        if (!(await this.flags.isEnabled('weeklyDebtReminders'))) {
+          this.logger.warn('Debt reminders skipped: the weekly-debt-reminders flag is off');
+          return;
+        }
         const sent = await this.reminders.sendDebtReminders();
         this.logger.log({ sent }, 'Debt reminders sent');
         return;

@@ -6,6 +6,7 @@ export * from './payments/payment-code.js';
 export * from './schemas/auth.js';
 export * from './schemas/events.js';
 export * from './schemas/expenses.js';
+export * from './schemas/flags.js';
 export * from './schemas/groups.js';
 export * from './schemas/notifications.js';
 export * from './schemas/payments.js';

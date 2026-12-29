@@ -212,6 +212,12 @@ importers:
       '@aws-sdk/s3-request-presigner':
         specifier: ^3.1175.0
         version: 3.1175.0
+      '@launchdarkly/node-server-sdk':
+        specifier: 9.17.3
+        version: 9.17.3
+      '@launchdarkly/openfeature-node-server':
+        specifier: 2.1.14
+        version: 2.1.14(@launchdarkly/node-server-sdk@9.17.3)(@openfeature/server-sdk@1.23.0(@openfeature/core@1.12.0))
       '@nestjs/bullmq':
         specifier: ^12.0.2
         version: 12.0.2(@nestjs/common@12.6.0(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.6.0)(bullmq@6.7.8(ioredis@6.0.0)(pg@8.23.1))
@@ -236,6 +242,12 @@ importers:
       '@node-rs/argon2':
         specifier: ^2.2.2
         version: 2.2.2
+      '@openfeature/core':
+        specifier: 1.12.0
+        version: 1.12.0
+      '@openfeature/server-sdk':
+        specifier: 1.23.0
+        version: 1.23.0(@openfeature/core@1.12.0)
       '@prisma/adapter-pg':
         specifier: 7.10.1
         version: 7.10.1
@@ -1504,6 +1516,30 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
+  '@launchdarkly/eventsource@0.2.7':
+    resolution: {integrity: sha512-kZei8ttGbDk4mPJPNx4nZmxFi2ggtnXpqdCFk9r/C4G2qdYnSafcu68wGQZXVTCEdS8Hc3SUSVtWtoLbMc3n6Q==}
+
+  '@launchdarkly/js-sdk-common@2.33.0':
+    resolution: {integrity: sha512-ov4m9nr3ITcuznvk3+arirV87jMWWPHy+6FfLKgY2ZGJ49o9JgR916wBjcxuAgu7lSCWWrUbGf2cuInkocSumA==}
+
+  '@launchdarkly/js-server-sdk-common@2.27.1':
+    resolution: {integrity: sha512-ocf6H6qZ945naxpMvCailWCpbS9OwMfpt2zHcrfEZRjGnPnBC+Ju+r/7nPzSLjB7rwzAg2HfB6budErWkltH9A==}
+
+  '@launchdarkly/node-server-sdk@9.17.3':
+    resolution: {integrity: sha512-JJZaoauSUDc2yqMwZw9QnhIVDjRLnqGatyUXSwP6LWG/DMMOZu30R/lnU2RmdKHFUn7Z6YDkDgCgxhsnUOzGTg==}
+
+  '@launchdarkly/openfeature-js-server-common@2.2.6':
+    resolution: {integrity: sha512-TqVCkJ2OYF6jEC2TRTI91OOMH5bVafkSmJaaKU1rISpNNAzFCBLB/yaRXBpgDJHaTnRRXxKK3J3Xx3lbGjeNgQ==}
+    peerDependencies:
+      '@openfeature/server-sdk': ^1.16.0
+
+  '@launchdarkly/openfeature-node-server@2.1.14':
+    resolution: {integrity: sha512-hQ8UrwfESAP5i7jqRhxAw1sjUMrutLnq1TqHbPHZnEQYrTEdrKz7xTJw3G3aruVb9OE+Z1lY9z7x4duGypbSww==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      '@launchdarkly/node-server-sdk': ^9.0.0
+      '@openfeature/server-sdk': ^1.16.0
+
   '@lukeed/csprng@1.1.0':
     resolution: {integrity: sha512-Z7C/xXCiGWsg0KuKsHTKJxbWhpI3Vs5GwLfOean7MGyVFGqdRgBbAjOCh6u4bbjPc/8MJ2pZmK/0DLdCbivLDA==}
     engines: {node: '>=8'}
@@ -1778,6 +1814,15 @@ packages:
   '@nodelib/fs.walk@1.2.8':
     resolution: {integrity: sha512-oGB+UxlgWcgQkgwo8GcEGwemoTFt3FIO9ababBmaGwXIoBKZ+GTy0pP185beGg7Llih/NSHSV2XAs1lnznocSg==}
     engines: {node: '>= 8'}
+
+  '@openfeature/core@1.12.0':
+    resolution: {integrity: sha512-7PCPzyd1OC19begz30+CRknFB0ChtyaZUhk7YWrk+Bov1fpVw0HYkTXtoxxsvPfDZB9P9WsT7uixN+Z8f9+bcA==}
+
+  '@openfeature/server-sdk@1.23.0':
+    resolution: {integrity: sha512-JWeLvltJIV0AFgOfbw7hK9b9Rw/5wWq+RMhCIU9sJtAqarxr8hSPglG+JAGGhYdElAz3Qwe9W3ApWyPNkQEyqg==}
+    engines: {node: '>=20'}
+    peerDependencies:
+      '@openfeature/core': ^1.12.0
 
   '@oxc-project/types@0.156.0':
     resolution: {integrity: sha512-1Duyg48TdJNdyhEB8Xn1L36bT9Pv6GUtlKjHxOys8xkaF/rQq3XJE+bAurSK/AgIz5mGFsb77cn9Pb20+WCScw==}
@@ -4216,6 +4261,10 @@ packages:
   lru-cache@5.1.1:
     resolution: {integrity: sha512-KpNARQA3Iwv+jTA0utUVVbrh+Jlrr1Fv0e56GGzAFOXN7dk/FviaDW8LHmK52DlcH4WP2n6gI8vN1aesBFgo9w==}
 
+  lru-cache@6.0.0:
+    resolution: {integrity: sha512-Jo6dJ04CmSjuznwJSS3pUeWmd/H0ffTlkXXgwZi+eq1UCmqQwCh+eLsYOYCwY991i2Fah4h1BEMCx4qThGbsiA==}
+    engines: {node: '>=10'}
+
   lru.min@1.1.5:
     resolution: {integrity: sha512-5J9ysMYUpYIg9RF2vJpy9SinEmSviFSe0GyPpCQ4L5QSkLAgeLXlTAOu2ZwWUU5m+0SBl6gUU1R1ZQB3aKypfA==}
     engines: {bun: '>=1.0.0', deno: '>=1.30.0', node: '>=8.0.0'}
@@ -4965,6 +5014,11 @@ packages:
     resolution: {integrity: sha512-GYrCADwpu6yV5OAvchkQ27Z5wwMxWAEMg5NNWjyHh/5DboFFqbdbvYNIvZouQpxXyeMPoTOh0vdPYKlf0ZswdQ==}
     hasBin: true
 
+  semver@7.5.4:
+    resolution: {integrity: sha512-1bCSESV6Pv+i21Hvpxp3Dx+pSD8lIPt8uVjRrxAUt/nbswYc+tK6Y2btiULjd4+fnq15PX+nqQDC7Oft7WkwcA==}
+    engines: {node: '>=10'}
+    hasBin: true
+
   semver@7.8.6:
     resolution: {integrity: sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==}
     engines: {node: '>=10'}
@@ -5672,6 +5726,9 @@ packages:
 
   yallist@3.1.1:
     resolution: {integrity: sha512-a4UGQaWPH59mOXUYnAG2ewncQS4i4F43Tv3JoAM+s2VDAmS9NsK8GpDMLrCHPksFT7h3K6TOoUNn2pb7RoXx4g==}
+
+  yallist@4.0.0:
+    resolution: {integrity: sha512-3wdGidZyq5PB084XLES5TpOSRA3wjXAlIWMhum2kRcv/41Sn2emQ0dycQW4uZXLejwKvg6EsvbdlVL+FYEct7A==}
 
   yocto-spinner@1.2.2:
     resolution: {integrity: sha512-DODGl1wJjA/s5pnJFKau9lIYHT81lnhob1i3e1TjxZRxEhWRKl74nTbWE6H5KlkViQQTo/Z29YFdxzTZAMY3ng==}
@@ -6991,6 +7048,34 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.3
       '@jridgewell/sourcemap-codec': 1.6.0
 
+  '@launchdarkly/eventsource@0.2.7': {}
+
+  '@launchdarkly/js-sdk-common@2.33.0': {}
+
+  '@launchdarkly/js-server-sdk-common@2.27.1':
+    dependencies:
+      '@launchdarkly/js-sdk-common': 2.33.0
+      semver: 7.5.4
+
+  '@launchdarkly/node-server-sdk@9.17.3':
+    dependencies:
+      '@launchdarkly/eventsource': 0.2.7
+      '@launchdarkly/js-server-sdk-common': 2.27.1
+      https-proxy-agent: 7.0.6
+    transitivePeerDependencies:
+      - supports-color
+
+  '@launchdarkly/openfeature-js-server-common@2.2.6(@openfeature/server-sdk@1.23.0(@openfeature/core@1.12.0))':
+    dependencies:
+      '@launchdarkly/js-sdk-common': 2.33.0
+      '@openfeature/server-sdk': 1.23.0(@openfeature/core@1.12.0)
+
+  '@launchdarkly/openfeature-node-server@2.1.14(@launchdarkly/node-server-sdk@9.17.3)(@openfeature/server-sdk@1.23.0(@openfeature/core@1.12.0))':
+    dependencies:
+      '@launchdarkly/node-server-sdk': 9.17.3
+      '@launchdarkly/openfeature-js-server-common': 2.2.6(@openfeature/server-sdk@1.23.0(@openfeature/core@1.12.0))
+      '@openfeature/server-sdk': 1.23.0(@openfeature/core@1.12.0)
+
   '@lukeed/csprng@1.1.0': {}
 
   '@modelcontextprotocol/core@2.4.0':
@@ -7211,6 +7296,12 @@ snapshots:
     dependencies:
       '@nodelib/fs.scandir': 2.1.5
       fastq: 1.20.3
+
+  '@openfeature/core@1.12.0': {}
+
+  '@openfeature/server-sdk@1.23.0(@openfeature/core@1.12.0)':
+    dependencies:
+      '@openfeature/core': 1.12.0
 
   '@oxc-project/types@0.156.0': {}
 
@@ -9533,6 +9624,10 @@ snapshots:
     dependencies:
       yallist: 3.1.1
 
+  lru-cache@6.0.0:
+    dependencies:
+      yallist: 4.0.0
+
   lru.min@1.1.5: {}
 
   lucide-react@1.77.0(@types/react@19.3.0)(react@19.3.1):
@@ -10267,6 +10362,10 @@ snapshots:
   secure-json-parse@4.1.1: {}
 
   semver@6.3.2: {}
+
+  semver@7.5.4:
+    dependencies:
+      lru-cache: 6.0.0
 
   semver@7.8.6: {}
 
@@ -11097,6 +11196,8 @@ snapshots:
   xtend@4.0.2: {}
 
   yallist@3.1.1: {}
+
+  yallist@4.0.0: {}
 
   yocto-spinner@1.2.2:
     dependencies:

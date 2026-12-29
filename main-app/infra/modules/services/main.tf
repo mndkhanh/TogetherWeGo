@@ -63,6 +63,13 @@ variable "google_client_secret" {
   sensitive = true
 }
 
+variable "launchdarkly_sdk_key" {
+  description = "LaunchDarkly server-side SDK key. Empty: feature flags use their defaults."
+  type        = string
+  default     = ""
+  sensitive   = true
+}
+
 variable "receipts_bucket_name" {
   type = string
 }
@@ -104,7 +111,8 @@ variable "log_retention_days" {
 data "aws_region" "current" {}
 
 locals {
-  google_enabled = var.google_client_id != "" && var.google_client_secret != ""
+  google_enabled       = var.google_client_id != "" && var.google_client_secret != ""
+  launchdarkly_enabled = var.launchdarkly_sdk_key != ""
 }
 
 # ---------- Secrets ----------
@@ -129,6 +137,7 @@ resource "aws_secretsmanager_secret_version" "app" {
       REDIS_URL            = var.redis_url
     },
     local.google_enabled ? { GOOGLE_CLIENT_SECRET = var.google_client_secret } : {},
+    local.launchdarkly_enabled ? { LAUNCHDARKLY_SDK_KEY = var.launchdarkly_sdk_key } : {},
   ))
 }
 
@@ -259,6 +268,9 @@ locals {
     ],
     local.google_enabled ? [
       { name = "GOOGLE_CLIENT_SECRET", valueFrom = "${aws_secretsmanager_secret.app.arn}:GOOGLE_CLIENT_SECRET::" },
+    ] : [],
+    local.launchdarkly_enabled ? [
+      { name = "LAUNCHDARKLY_SDK_KEY", valueFrom = "${aws_secretsmanager_secret.app.arn}:LAUNCHDARKLY_SDK_KEY::" },
     ] : [],
   )
 
