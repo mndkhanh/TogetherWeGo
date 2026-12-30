@@ -64,17 +64,14 @@ function EventRow({ event }: { event: EventSummaryResponse }) {
             </span>
             {cancelled && <Badge variant="outline">{t("events.cancelled")}</Badge>}
           </span>
-          <span className="truncate text-sm text-muted-foreground">
-            {formatEventTime(event.startsAt, event.endsAt)}
+          {/* The place moves to its own line on narrow screens instead of being cut off. */}
+          <span className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-muted-foreground">
+            <span>{formatEventTime(event.startsAt, event.endsAt)}</span>
             {event.location && (
-              <>
-                {" · "}
-                <MapPinIcon
-                  className="inline size-3.5 align-[-2px]"
-                  aria-label={t("events.at")}
-                />{" "}
-                {event.location}
-              </>
+              <span className="flex max-w-full min-w-0 items-center gap-1">
+                <MapPinIcon className="size-3.5 shrink-0" aria-label={t("events.at")} />
+                <span className="truncate">{event.location}</span>
+              </span>
             )}
           </span>
           <span className="flex items-center gap-3 text-sm text-muted-foreground">

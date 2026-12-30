@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import type { GroupSummaryResponse, MeResponse, UpdateMeInput } from "@twg/shared"
-import { ChevronRightIcon, UsersIcon } from "lucide-react"
+import { ChevronRightIcon } from "lucide-react"
 import * as React from "react"
 import { Link } from "react-router"
 import { toast } from "sonner"
@@ -10,6 +10,7 @@ import { AppShell, useMe } from "@/components/app-shell"
 import { CreateGroupDialog } from "@/components/create-group-dialog"
 import { CurrencyToggle } from "@/components/currency-toggle"
 import { MemberAvatars } from "@/components/member-avatars"
+import { StoolScene } from "@/components/stools"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -84,7 +85,10 @@ function GroupRow({ group }: { group: GroupSummaryResponse }) {
           })}
         </span>
       </div>
-      <MemberAvatars people={group.memberPreview} total={group.memberCount} />
+      {/* On phones the name gets the room; the member count is in the line below. */}
+      <span className="hidden sm:flex">
+        <MemberAvatars people={group.memberPreview} total={group.memberCount} />
+      </span>
       <ChevronRightIcon className="text-muted-foreground" aria-hidden />
     </Link>
   )
@@ -120,8 +124,8 @@ function GroupList({ defaultCurrency }: { defaultCurrency: MeResponse["defaultCu
     return (
       <Empty className="border border-dashed bg-card">
         <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <UsersIcon />
+          <EmptyMedia>
+            <StoolScene animated onCard className="w-56" />
           </EmptyMedia>
           <EmptyTitle>{t("home.noGroups")}</EmptyTitle>
           <EmptyDescription>{t("home.noGroupsHint")}</EmptyDescription>

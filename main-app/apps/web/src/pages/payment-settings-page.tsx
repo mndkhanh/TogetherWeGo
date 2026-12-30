@@ -329,7 +329,7 @@ function SepayCard({
         )}
         {account.sepayConnected && (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
-            <CircleCheckIcon className="size-4 text-primary" />
+            <CircleCheckIcon className="size-4 text-positive" aria-hidden />
             {account.sepayLastEventAt
               ? t("paySettings.lastHeard", { when: formatRelative(account.sepayLastEventAt) })
               : t("paySettings.waitingFirst")}{" "}

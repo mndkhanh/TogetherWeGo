@@ -1,3 +1,4 @@
+import { FLAGS } from '@twg/shared';
 import { z } from 'zod';
 
 const booleanString = z
@@ -51,6 +52,16 @@ export const envSchema = z
     MAIL_FROM: z.string().default('TogetherWeGo <no-reply@togetherwego.local>'),
     /** Local SMTP catcher (Mailpit), e.g. smtp://localhost:1025. Unset: send with SES. */
     SMTP_URL: optionalString,
+
+    /** Server-side SDK key. Unset: flags come from FEATURE_FLAGS, else their defaults. */
+    LAUNCHDARKLY_SDK_KEY: optionalString,
+    /** Local/test flag values without LaunchDarkly, e.g. "receipt-uploads=false,sepay-auto-confirm=true". */
+    FEATURE_FLAGS: optionalString,
+
+    /** OpenAI API key for reading bill and transfer photos. Unset: the AI scan is turned off. */
+    OPENAI_API_KEY: optionalString,
+    /** A vision model that supports structured outputs. */
+    OPENAI_MODEL: z.string().min(1).default('gpt-5.4-mini'),
   })
   .transform((env, ctx) => {
     let databaseUrl = env.DATABASE_URL;
@@ -77,6 +88,12 @@ export const envSchema = z
       return z.NEVER;
     }
     const appOrigin = new URL(env.APP_ORIGIN).origin;
+
+    const flagOverrides = parseFlagOverrides(env.FEATURE_FLAGS ?? '');
+    if (typeof flagOverrides === 'string') {
+      ctx.addIssue({ code: 'custom', message: flagOverrides });
+      return z.NEVER;
+    }
 
     if (env.NODE_ENV === 'production' && !env.COOKIE_SECURE) {
       ctx.addIssue({ code: 'custom', message: 'COOKIE_SECURE must be true in production' });
@@ -112,8 +129,27 @@ export const envSchema = z
       receipts: env.RECEIPTS_BUCKET
         ? { bucket: env.RECEIPTS_BUCKET, region: env.AWS_REGION, endpoint: env.S3_ENDPOINT }
         : undefined,
+      flags: { launchDarklySdkKey: env.LAUNCHDARKLY_SDK_KEY, overrides: flagOverrides },
+      ai: env.OPENAI_API_KEY ? { apiKey: env.OPENAI_API_KEY, model: env.OPENAI_MODEL } : undefined,
     };
   });
+
+const FLAG_KEYS = new Set<string>(Object.values(FLAGS).map((flag) => flag.key));
+
+/** "key=true,other=false" → { key: true, other: false }, or an error message. */
+function parseFlagOverrides(value: string): Record<string, boolean> | string {
+  const overrides: Record<string, boolean> = {};
+  for (const entry of value.split(',').map((part) => part.trim()).filter(Boolean)) {
+    const match = /^([a-z0-9-]+)=(true|false)$/.exec(entry);
+    if (!match) return `FEATURE_FLAGS: "${entry}" should look like flag-key=true or flag-key=false`;
+    const [, key = '', on] = match;
+    if (!FLAG_KEYS.has(key)) {
+      return `FEATURE_FLAGS: unknown flag "${key}" (known: ${[...FLAG_KEYS].join(', ')})`;
+    }
+    overrides[key] = on === 'true';
+  }
+  return overrides;
+}
 
 export type AppConfig = z.output<typeof envSchema>;
 

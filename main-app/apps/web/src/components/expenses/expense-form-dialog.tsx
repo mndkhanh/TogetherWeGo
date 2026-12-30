@@ -8,6 +8,7 @@ import {
   formatAmountInput,
   type GroupDetailResponse,
   parseAmount,
+  type ScanResult,
   type SplitType,
 } from "@twg/shared"
 import { ImageIcon, XIcon } from "lucide-react"
@@ -16,6 +17,7 @@ import { toast } from "sonner"
 import type { TFunction } from "i18next"
 import { useTranslation } from "react-i18next"
 
+import { ReceiptScan, ScanInsight } from "@/components/expenses/receipt-scan"
 import { PersonAvatar } from "@/components/member-avatars"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -60,6 +62,7 @@ import {
   useUpdateExpense,
 } from "@/lib/expenses"
 import { formatEventTime, useEvents } from "@/lib/events"
+import { useFlag } from "@/lib/flags"
 import { type FieldErrors, formErrorMessage, toFieldErrors, validate } from "@/lib/form-errors"
 
 const NO_EVENT = "none"
@@ -206,6 +209,7 @@ export function ExpenseFormDialog({
   const update = useUpdateExpense(group.id, expense?.id ?? "")
   const pending = create.isPending || update.isPending
   const fileInput = React.useRef<HTMLInputElement>(null)
+  const [scan, setScan] = React.useState<{ result: ScanResult; filled: string[] } | null>(null)
 
   // Upcoming and recent events, plus the linked one even if it's older than that.
   const eventOptions = React.useMemo(() => {
@@ -223,6 +227,7 @@ export function ExpenseFormDialog({
       setState(initialState(group, myUserId, expense, eventId))
       setFieldErrors({})
       setFormError(null)
+      setScan(null)
     }
     // Reset only when the dialog opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -264,6 +269,36 @@ export function ExpenseFormDialog({
       : null
   const previewAmounts = new Map(preview?.ok ? preview.splits.map((s) => [s.userId, s.amount]) : [])
   const hint = remainderHint(state, amount, entries, currency, t)
+
+  const receiptUploads = useFlag("receiptUploads")
+  const aiScan = useFlag("aiScan")
+
+  /** Fills the form from a scan. Every field stays editable, and nothing is saved yet. */
+  function applyScan(result: ScanResult) {
+    const patch: Partial<FormState> = {}
+    const filled: string[] = []
+    if (result.title) {
+      patch.title = result.title.slice(0, 80)
+      filled.push(t("scan.field.title"))
+    }
+    if (result.amount !== null) {
+      patch.amountText = formatAmountInput(result.amount, currency)
+      filled.push(t("scan.field.amount"))
+    }
+    if (result.spentOn) {
+      patch.spentOn = result.spentOn
+      filled.push(t("scan.field.date"))
+    }
+    // A note someone already wrote is never replaced.
+    const note = result.transfer?.reference ?? result.summary
+    if (state.note.trim() === "" && note) {
+      patch.note = note.slice(0, 500)
+      filled.push(t("scan.field.note"))
+    }
+    setState((s) => ({ ...s, ...patch }))
+    setFieldErrors(({ title: _t, amount: _a, spentOn: _d, note: _n, ...rest }) => rest)
+    setScan({ result, filled })
+  }
 
   async function onPickReceipt(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
@@ -362,6 +397,27 @@ export function ExpenseFormDialog({
             <Alert variant="destructive">
               <AlertDescription>{formError}</AlertDescription>
             </Alert>
+          )}
+
+          {aiScan && receiptUploads && (
+            <div className="flex flex-col gap-3">
+              <ReceiptScan
+                groupId={group.id}
+                disabled={pending || uploading}
+                onUploaded={(key, preview) =>
+                  setState((s) => ({ ...s, receiptKey: key, receiptPreview: preview }))
+                }
+                onScanned={applyScan}
+              />
+              {scan && (
+                <ScanInsight
+                  result={scan.result}
+                  filled={scan.filled}
+                  currency={currency}
+                  onDismiss={() => setScan(null)}
+                />
+              )}
+            </div>
           )}
 
           <FieldGroup>
@@ -555,55 +611,58 @@ export function ExpenseFormDialog({
               <FieldError>{fieldErrors.note}</FieldError>
             </Field>
 
-            <Field>
-              <FieldLabel>{t("expenseForm.receiptPhoto")}</FieldLabel>
-              <input
-                ref={fileInput}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="sr-only"
-                tabIndex={-1}
-                onChange={(e) => void onPickReceipt(e)}
-              />
-              {state.receiptKey ? (
-                <div className="flex items-center gap-3">
-                  {state.receiptPreview && (
-                    <img
-                      src={state.receiptPreview}
-                      alt={t("expenseForm.receipt")}
-                      className="size-16 rounded-md border object-cover"
-                    />
-                  )}
+            {/* With uploads switched off, an expense that already has a photo can still drop it. */}
+            {(receiptUploads || state.receiptKey) && (
+              <Field>
+                <FieldLabel>{t("expenseForm.receiptPhoto")}</FieldLabel>
+                <input
+                  ref={fileInput}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  tabIndex={-1}
+                  onChange={(e) => void onPickReceipt(e)}
+                />
+                {state.receiptKey ? (
+                  <div className="flex items-center gap-3">
+                    {state.receiptPreview && (
+                      <img
+                        src={state.receiptPreview}
+                        alt={t("expenseForm.receipt")}
+                        className="size-16 rounded-md border object-cover"
+                      />
+                    )}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() =>
+                        setState((s) => ({ ...s, receiptKey: null, receiptPreview: null }))
+                      }
+                    >
+                      <XIcon data-icon="inline-start" />
+                      {t("expenseForm.removePhoto")}
+                    </Button>
+                  </div>
+                ) : (
                   <Button
                     type="button"
                     variant="outline"
-                    size="sm"
-                    onClick={() =>
-                      setState((s) => ({ ...s, receiptKey: null, receiptPreview: null }))
-                    }
+                    className="w-fit"
+                    disabled={uploading}
+                    onClick={() => fileInput.current?.click()}
                   >
-                    <XIcon data-icon="inline-start" />
-                    {t("expenseForm.removePhoto")}
+                    {uploading ? (
+                      <Spinner data-icon="inline-start" />
+                    ) : (
+                      <ImageIcon data-icon="inline-start" />
+                    )}
+                    {uploading ? t("expenseForm.uploading") : t("expenseForm.addPhoto")}
                   </Button>
-                </div>
-              ) : (
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-fit"
-                  disabled={uploading}
-                  onClick={() => fileInput.current?.click()}
-                >
-                  {uploading ? (
-                    <Spinner data-icon="inline-start" />
-                  ) : (
-                    <ImageIcon data-icon="inline-start" />
-                  )}
-                  {uploading ? t("expenseForm.uploading") : t("expenseForm.addPhoto")}
-                </Button>
-              )}
-              <FieldError>{fieldErrors.receiptKey}</FieldError>
-            </Field>
+                )}
+                <FieldError>{fieldErrors.receiptKey}</FieldError>
+              </Field>
+            )}
           </FieldGroup>
 
           <DialogFooter>

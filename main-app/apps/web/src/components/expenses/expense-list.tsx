@@ -40,7 +40,7 @@ function myPart(
   if (expense.myNet > 0) {
     return {
       text: t("expenses.youLent", { amount: money(expense.myNet, expense.currency) }),
-      tone: "text-primary",
+      tone: "text-positive",
     }
   }
   if (expense.myNet < 0) {

@@ -7,25 +7,36 @@
  *   groups/{g}/settlements/{s}/private/bank       where to send it (only payer and payee read it)
  *   paymentCodes/{code}                           code => settlement, for the webhook (server only)
  *   sepayTransfers/{uid}_{sepayId}                every transfer SePay told us about (owner reads)
+ *   groups/{g}/summary/balances                   running balances, so pages needn't read all history
+ *   groups/{g}/reminders/{debtor}_{creditor}      reminder emails sent about a debt (members read it)
  *
  * The functions below are the only writers of these documents.
  */
 import { createHash, randomBytes, randomInt } from "node:crypto"
 
 import { initializeApp } from "firebase-admin/app"
+import { getAuth } from "firebase-admin/auth"
 import {
   FieldValue,
   getFirestore,
+  Timestamp,
   type DocumentData,
   type Transaction,
 } from "firebase-admin/firestore"
 import { setGlobalOptions } from "firebase-functions/v2"
+import { onDocumentWritten } from "firebase-functions/v2/firestore"
 import { HttpsError, onCall, onRequest, type CallableRequest } from "firebase-functions/v2/https"
+import { onSchedule } from "firebase-functions/v2/scheduler"
 import { logger } from "firebase-functions"
 import { z } from "zod"
 
+import { inEmulator, mailSecrets, sendReminder } from "./mail.js"
+import { deliver, notifyChange } from "./notify.js"
+export { assistant } from "./assistant.js"
+export { listAiAccess, setAiAccess } from "./admin.js"
 import { bankByBin } from "../../src/shared/banks.js"
-import { netBalances, simplifyDebts } from "../../src/shared/money.js"
+import { expenseShares, formatVnd, netBalances, simplifyDebts } from "../../src/shared/money.js"
+import { autoReminderDue, manualReminderAllowed, MIN_REMINDER } from "../../src/shared/reminders.js"
 import {
   findPaymentCodes,
   PAYMENT_CODE_ALPHABET,
@@ -233,36 +244,371 @@ export const startSettlement = onCall(async (request) => {
   throw new HttpsError("internal", "Couldn't make a payment code. Try again.")
 })
 
-/** What `from` owes `to` in the group's settle-up plan right now; 0 if nothing. */
+/**
+ * What `from` owes `to` in the group's settle-up plan right now; 0 if nothing. Counted afresh
+ * from the whole history (not the stored balances, which can lag a second behind), and the
+ * stored balances are refreshed on the way.
+ */
 async function owedBetween(groupId: string, from: string, to: string): Promise<number> {
-  const group = db.collection("groups").doc(groupId)
+  const net = await recomputeBalances(groupId)
+  return simplifyDebts(net).find((t) => t.from === from && t.to === to)?.amount ?? 0
+}
+
+// ---------- Running balances ----------
+
+/**
+ * groups/{g}/summary/balances: each member's net balance (+ the group owes them) and their
+ * share of all spending, plus a few counts. Pages read this one document instead of the
+ * group's whole history. It's recounted from scratch whenever an expense, payment or
+ * confirmed bank transfer changes, so it can't drift.
+ *
+ * Two recounts can overlap. Each one notes when it read the history (`readTime`, the oldest of
+ * its three reads), and only replaces a recount that read earlier: the last change's recount
+ * reads after that change, so it always wins.
+ */
+async function recomputeBalances(groupId: string): Promise<Map<string, number>> {
+  const group = db.doc(`groups/${groupId}`)
   const [expenses, payments, settlements] = await Promise.all([
     group.collection("expenses").get(),
     group.collection("payments").get(),
     group.collection("settlements").where("status", "==", "confirmed").get(),
   ])
-  const net = netBalances(
-    expenses.docs.map((d) => {
-      const e = d.data()
-      return {
-        amount: e.amount,
-        paidBy: e.paidBy,
-        participants: e.participants,
-        weights: e.weights ?? null,
-      }
-    }),
-    [
-      ...payments.docs.map((d) => {
-        const p = d.data()
-        return { from: p.from, to: p.to, amount: p.amount }
-      }),
-      ...settlements.docs.map((d) => {
-        const s = d.data()
-        return { from: s.from, to: s.to, amount: s.paidAmount ?? s.amount }
-      }),
-    ],
+  const readTime = [expenses.readTime, payments.readTime, settlements.readTime].reduce((a, b) =>
+    a.toMillis() <= b.toMillis() ? a : b,
   )
-  return simplifyDebts(net).find((t) => t.from === from && t.to === to)?.amount ?? 0
+  // Deleted expenses stay in the group's history but count for nothing.
+  const live = expenses.docs.filter((d) => !d.get("deletedAt"))
+  const asExpenses = live.map((d) => {
+    const e = d.data()
+    return {
+      amount: e.amount as number,
+      paidBy: e.paidBy as string,
+      participants: e.participants as string[],
+      weights: (e.weights as number[] | undefined) ?? null,
+    }
+  })
+  const net = netBalances(asExpenses, [
+    ...payments.docs.map((d) => {
+      const p = d.data()
+      return { from: p.from, to: p.to, amount: p.amount }
+    }),
+    ...settlements.docs.map((d) => {
+      const s = d.data()
+      return { from: s.from, to: s.to, amount: s.paidAmount ?? s.amount }
+    }),
+  ])
+  const spent = new Map<string, number>()
+  for (const e of asExpenses) {
+    for (const [who, share] of expenseShares(e)) spent.set(who, (spent.get(who) ?? 0) + share)
+  }
+
+  const ref = group.collection("summary").doc("balances")
+  await db.runTransaction(async (tx) => {
+    const current = (await tx.get(ref)).data()
+    const seen = current?.readTime as Timestamp | undefined
+    if (seen && seen.toMillis() >= readTime.toMillis()) return
+    tx.set(ref, {
+      net: Object.fromEntries([...net].filter(([, v]) => v !== 0)),
+      spent: Object.fromEntries(spent),
+      expenseCount: live.length,
+      paymentCount: payments.size + settlements.size,
+      readTime,
+      updatedAt: FieldValue.serverTimestamp(),
+    })
+  })
+  return net
+}
+
+/** Who made a change, for "new since your last visit"; null when it can't be told. */
+function changedBy(before: DocumentData | undefined, after: DocumentData | undefined) {
+  if (after?.status === "confirmed" && before?.status !== "confirmed") {
+    return after.via === "payee" ? (after.to as string) : null
+  }
+  // Deleting only marks the expense, saying who. (Bringing it back sets editedBy.)
+  if (after?.deletedBy && !before?.deletedBy) return after.deletedBy as string
+  return ((after?.editedBy ?? (after ?? before)?.createdBy) as string | undefined) ?? null
+}
+
+/** The latest change to the group's money, kept apart from the recount (never goes backwards). */
+async function noteChange(groupId: string, by: string | null, at: Timestamp) {
+  const ref = db.doc(`groups/${groupId}/summary/activity`)
+  await db.runTransaction(async (tx) => {
+    const current = (await tx.get(ref)).data()
+    const last = current?.at as Timestamp | undefined
+    if (last && last.toMillis() >= at.toMillis()) return
+    tx.set(ref, { at, by })
+  })
+}
+
+const onMoneyChange = (collection: string) =>
+  onDocumentWritten(
+    // Payments email both sides when the money arrives (notify.ts).
+    { document: `groups/{groupId}/${collection}/{docId}`, secrets: mailSecrets },
+    async (event) => {
+      const before = event.data?.before.data()
+      const after = event.data?.after.data()
+      // Bank transfers count once confirmed; starting or cancelling one changes nothing.
+      if (collection === "settlements") {
+        const counted = (d?: DocumentData) =>
+          d?.status === "confirmed" ? `${d.from}>${d.to}:${d.paidAmount ?? d.amount}` : null
+        if (counted(before) === counted(after)) return
+      }
+      const groupId = event.params.groupId
+      // The group itself may be gone (nothing deletes groups today, but don't recreate one).
+      if (!(await db.doc(`groups/${groupId}`).get()).exists) return
+      await Promise.all([
+        recomputeBalances(groupId),
+        noteChange(
+          groupId,
+          changedBy(before, after),
+          // The write's own commit time: exact, so two quick changes keep their order.
+          event.data?.after.updateTime ?? Timestamp.fromDate(new Date(event.time)),
+        ),
+        // The bell and payment emails mustn't hold up or undo the recount.
+        notifyChange(collection, groupId, event.id, before, after).catch((err: unknown) =>
+          logger.error("Notifications failed", { groupId, collection, error: String(err) }),
+        ),
+      ])
+    },
+  )
+
+export const balancesOnExpense = onMoneyChange("expenses")
+export const balancesOnPayment = onMoneyChange("payments")
+export const balancesOnSettlement = onMoneyChange("settlements")
+
+/**
+ * For groups whose balances were never stored (they had no changes since this was added): any
+ * member can ask for a count. Cheap to refuse when it's already there.
+ */
+export const refreshBalances = onCall(async (request) => {
+  const uid = signedIn(request)
+  const { groupId } = parse(z.object({ groupId: z.string().min(1).max(64) }), request.data)
+  if (!(await isMember(groupId, uid))) {
+    throw new HttpsError("permission-denied", "You're not in this group.")
+  }
+  if (!(await db.doc(`groups/${groupId}/summary/balances`).get()).exists) {
+    await recomputeBalances(groupId)
+  }
+  return {}
+})
+
+// ---------- Reminder emails ----------
+// Everyone who owes money gets them: there's no opting out. What keeps them fair is the limits
+// (real debts of 1.000 ₫ or more, once a day by hand, once a week automatically).
+
+/** Emails `debtor` that they owe `creditor` `amount` in the group. */
+async function emailReminder(
+  groupId: string,
+  debtor: string,
+  creditor: string,
+  amount: number,
+  automatic: boolean,
+) {
+  const group = db.doc(`groups/${groupId}`)
+  const [groupDoc, debtorDoc, creditorDoc, account, expenses, user] = await Promise.all([
+    group.get(),
+    group.collection("members").doc(debtor).get(),
+    group.collection("members").doc(creditor).get(),
+    db.doc(`paymentAccounts/${creditor}`).get(),
+    // Few per person; sorted here rather than needing another index.
+    group.collection("expenses").where("participants", "array-contains", debtor).get(),
+    getAuth().getUser(debtor),
+  ])
+  if (!user.email) throw new HttpsError("failed-precondition", "They have no email address.")
+  const recent = expenses.docs
+    .map((d) => d.data())
+    .filter((e) => !e.deletedAt)
+    .sort((a, b) => String(b.spentOn).localeCompare(String(a.spentOn)))
+    .slice(0, 3)
+    .map((e) => ({
+      description: String(e.description),
+      spentOn: String(e.spentOn),
+      share:
+        expenseShares({
+          amount: e.amount,
+          paidBy: e.paidBy,
+          participants: e.participants,
+          weights: e.weights ?? null,
+        }).get(debtor) ?? 0,
+    }))
+  const creditorName = String(creditorDoc.get("name") ?? "A friend")
+  const groupName = String(groupDoc.get("name") ?? "your group")
+  await sendReminder({
+    to: user.email,
+    debtorName: String(debtorDoc.get("name") ?? "there"),
+    creditorName,
+    groupName,
+    groupId,
+    creditorId: creditor,
+    amount,
+    recent,
+    canPayByBank: account.exists,
+    automatic,
+  })
+  // And on the bell, in case the email goes unread.
+  await deliver(debtor, `reminder-${groupId}-${creditor}-${Date.now()}`, {
+    kind: "reminder",
+    groupId,
+    by: automatic ? "auto" : creditor,
+    title: automatic ? `Reminder: you owe ${creditorName}` : `${creditorName} reminded you`,
+    body: `${groupName} · you owe ${formatVnd(amount)}`,
+    tab: "balances",
+  })
+}
+
+const reminderRef = (groupId: string, debtor: string, creditor: string) =>
+  db.doc(`groups/${groupId}/reminders/${debtor}_${creditor}`)
+
+/**
+ * You remind someone who owes you, by email. Only for what the group's settle-up plan says
+ * they owe you (worked out here, not taken from the app), at least 1.000 ₫, once a day.
+ */
+export const remindDebtor = onCall({ secrets: mailSecrets }, async (request) => {
+  const uid = signedIn(request)
+  const { groupId, debtor } = parse(
+    z.object({ groupId: z.string().min(1).max(64), debtor: z.string().min(1).max(128) }),
+    request.data,
+  )
+  if (debtor === uid) throw new HttpsError("invalid-argument", "You can't remind yourself.")
+  const [youIn, theyIn] = await Promise.all([isMember(groupId, uid), isMember(groupId, debtor)])
+  if (!youIn || !theyIn) throw new HttpsError("permission-denied", "You're not both in this group.")
+
+  const amount = await owedBetween(groupId, debtor, uid)
+  if (amount < MIN_REMINDER) {
+    throw new HttpsError(
+      "failed-precondition",
+      amount === 0
+        ? "They don't owe you anything right now."
+        : `They owe you ${formatVnd(amount)}, too little for a reminder.`,
+    )
+  }
+  const ref = reminderRef(groupId, debtor, uid)
+  const sent = (await ref.get()).data()
+  const now = Date.now()
+  const allowed = manualReminderAllowed(
+    (sent?.lastAt as Timestamp | undefined)?.toMillis() ?? null,
+    now,
+  )
+  if (!allowed.ok) {
+    throw new HttpsError(
+      "resource-exhausted",
+      "You already reminded them today. Try again tomorrow.",
+    )
+  }
+
+  try {
+    await emailReminder(groupId, debtor, uid, amount, false)
+  } catch (err) {
+    if (err instanceof HttpsError) throw err
+    logger.error("Reminder email failed", { groupId, error: String(err) })
+    throw new HttpsError("unavailable", "The email couldn't be sent. Try again in a while.")
+  }
+  await ref.set(
+    {
+      from: debtor,
+      to: uid,
+      amount,
+      firstSeenAt: sent?.firstSeenAt ?? Timestamp.fromMillis(now),
+      lastAt: Timestamp.fromMillis(now),
+      lastBy: uid,
+      count: FieldValue.increment(1),
+    },
+    { merge: true },
+  )
+  return { amount }
+})
+
+/**
+ * Every morning (9:00 in Vietnam, so never at night): for each person who turned on weekly
+ * reminders in a group, email whoever has owed them at least 1.000 ₫ for 3 days or more, at most
+ * once a week per debt. A debt that's paid is forgotten, so a new one starts the wait again.
+ */
+export const weeklyReminders = onSchedule(
+  { schedule: "every day 09:00", timeZone: "Asia/Ho_Chi_Minh", secrets: mailSecrets },
+  async () => {
+    await runAutoReminders(Date.now())
+  },
+)
+
+/**
+ * Tests only: runs the daily check now, as if at `now`. Exists in the emulator alone; production
+ * has no such function.
+ */
+export const runRemindersNow = inEmulator
+  ? onCall(async (request) => {
+      const { now } = parse(z.object({ now: z.number() }), request.data)
+      await runAutoReminders(now)
+      return {}
+    })
+  : undefined
+
+async function runAutoReminders(now: number) {
+  const switches = await db.collectionGroup("autoReminders").where("on", "==", true).get()
+  const counted = new Map<string, Map<string, number>>()
+  let sent = 0
+  for (const s of switches.docs) {
+    const groupId = s.ref.parent.parent?.id
+    const creditor = s.id
+    if (!groupId || !(await isMember(groupId, creditor))) continue
+    if (!counted.has(groupId)) counted.set(groupId, await recomputeBalances(groupId))
+    const owed = simplifyDebts(counted.get(groupId)!).filter(
+      (t) => t.to === creditor && t.amount >= MIN_REMINDER,
+    )
+
+    // Debts that are gone (paid, or too small now) start afresh next time.
+    const known = await db
+      .collection(`groups/${groupId}/reminders`)
+      .where("to", "==", creditor)
+      .get()
+    await Promise.all(
+      known.docs
+        .filter((d) => !owed.some((t) => t.from === d.get("from")))
+        .map((d) => d.ref.delete()),
+    )
+
+    for (const t of owed) {
+      const ref = reminderRef(groupId, t.from, creditor)
+      const state = (await ref.get()).data()
+      if (!state) {
+        // First seen today: the wait starts now.
+        await ref.set({
+          from: t.from,
+          to: creditor,
+          amount: t.amount,
+          firstSeenAt: Timestamp.fromMillis(now),
+          lastAt: null,
+          lastBy: null,
+          count: 0,
+        })
+        continue
+      }
+      const due = autoReminderDue(
+        {
+          firstSeenAt: (state.firstSeenAt as Timestamp).toMillis(),
+          lastAt: (state.lastAt as Timestamp | null)?.toMillis() ?? null,
+        },
+        now,
+      )
+      if (!due || !(await isMember(groupId, t.from))) {
+        await ref.update({ amount: t.amount })
+        continue
+      }
+      try {
+        await emailReminder(groupId, t.from, creditor, t.amount, true)
+        sent++
+        await ref.update({
+          amount: t.amount,
+          lastAt: Timestamp.fromMillis(now),
+          lastBy: "auto",
+          count: FieldValue.increment(1),
+        })
+      } catch (err) {
+        // One bad address mustn't stop the others; tomorrow's run tries again.
+        logger.error("Weekly reminder failed", { groupId, error: String(err) })
+      }
+    }
+  }
+  logger.info("Weekly reminders done", { switches: switches.size, sent })
 }
 
 // ---------- SePay webhook ----------

@@ -31,6 +31,8 @@ model User {
   locale          String   @default("en")
   /// IANA time zone for dates in notifications and emails.
   timeZone        String   @default("Asia/Ho_Chi_Minh") @map("time_zone")
+  /// May use the AI photo scan (each scan is a paid OpenAI call). Granted by hand: `pnpm ai:access`.
+  aiAccess        Boolean  @default(false) @map("ai_access")
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
@@ -53,6 +55,7 @@ model User {
   notificationPrefs NotificationPreference[]
   emailDeliveries   EmailDelivery[]
   debtReminders     DebtReminder[]
+  personalEntries   PersonalEntry[]
 
   @@map("users")
 }
@@ -496,4 +499,32 @@ model DebtReminder {
 
   @@id([groupId, userId])
   @@map("debt_reminders")
+}
+
+enum PersonalEntryKind {
+  income
+  expense
+}
+
+/// Private money in and out that isn't shared with a group, seen only by its owner. The finance
+/// page puts these next to the person's share of their groups' spending.
+model PersonalEntry {
+  id         String            @id @default(uuid(7)) @db.Uuid
+  userId     String            @map("user_id") @db.Uuid
+  kind       PersonalEntryKind
+  /// Minor units, always positive (CHECK in SQL); `kind` says which way it went.
+  amount     BigInt
+  currency   Currency
+  /// One of PERSONAL_CATEGORIES in @twg/shared.
+  category   String
+  note       String?
+  /// The calendar day it happened (no time zone).
+  occurredOn DateTime          @map("occurred_on") @db.Date
+  createdAt  DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, occurredOn])
+  @@map("personal_entries")
 }

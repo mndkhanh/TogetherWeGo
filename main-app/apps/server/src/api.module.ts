@@ -6,6 +6,9 @@ import { AuthModule } from './auth/auth.module.js';
 import { OriginVerifyMiddleware } from './common/origin-verify.middleware.js';
 import { EventsModule } from './events/events.module.js';
 import { ExpensesModule } from './expenses/expenses.module.js';
+import { FlagsController } from './flags/flags.controller.js';
+import { FinanceModule } from './finance/finance.module.js';
+import { FlagsModule } from './flags/flags.module.js';
 import { GroupsModule } from './groups/groups.module.js';
 import { HealthController } from './health/health.controller.js';
 import { APP_CONFIG, AppConfigModule } from './infra/config/app-config.module.js';
@@ -25,6 +28,7 @@ import { UsersModule } from './users/users.module.js';
     LoggerModule,
     PrismaModule,
     RedisModule,
+    FlagsModule,
     // The API only adds jobs (outbox kicks); the worker process runs them.
     BullModule.forRootAsync({
       inject: [APP_CONFIG],
@@ -46,8 +50,9 @@ import { UsersModule } from './users/users.module.js';
     ExpensesModule,
     PaymentsModule,
     EventsModule,
+    FinanceModule,
   ],
-  controllers: [HealthController],
+  controllers: [HealthController, FlagsController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class ApiModule implements NestModule {

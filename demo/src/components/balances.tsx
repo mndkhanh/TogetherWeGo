@@ -1,7 +1,8 @@
-import { ArrowRight, Check, Landmark, Trash2 } from "lucide-react"
+import { ArrowRight, Check, Landmark, Mail, RefreshCw, Trash2 } from "lucide-react"
 import * as React from "react"
 
 import { useConfirm } from "@/components/confirm"
+import { StoolsPutAway } from "@/components/stool"
 import {
   Avatar,
   Button,
@@ -12,6 +13,7 @@ import {
   Input,
   Loading,
   Panel,
+  ShowOlder,
   useAction,
 } from "@/components/ui"
 import { AmountField } from "@/components/amount-field"
@@ -20,49 +22,61 @@ import {
   addPayment,
   dataErrorMessage,
   deletePayment,
-  useExpenses,
+  PAGE_SIZE,
+  useBalances,
   usePayments,
   type Member,
   type Payment,
 } from "@/lib/data"
-import { formatVnd, netBalances, parseVnd, simplifyDebts, type Transfer } from "@/lib/money"
+import { formatVnd, parseVnd, simplifyDebts, type Transfer } from "@/lib/money"
 import {
   callErrorMessage,
   cancelSettlement,
   confirmSettlement,
   startSettlement,
+  useConfirmedSettlements,
+  usePendingSettlements,
+  useSettlement,
   useSettlementBank,
-  useSettlements,
   type Settlement,
 } from "@/lib/payments"
+import { remindDebtor, setAutoReminders, useAutoReminders, useReminders } from "@/lib/reminders"
 import { bankByBin, sepayQrUrl } from "@/shared/banks"
+import { MANUAL_COOLDOWN_MS, MIN_REMINDER, timeAgo } from "@/shared/reminders"
 
 export function BalancesTab({ groupId, members }: { groupId: string; members: Member[] }) {
   const user = useUser()
-  const expenses = useExpenses(groupId)
-  const payments = usePayments(groupId)
-  const settlements = useSettlements(groupId)
+  const [pages, setPages] = React.useState(1)
+  const balances = useBalances(groupId)
+  const payments = usePayments(groupId, pages * PAGE_SIZE)
+  const confirmed = useConfirmedSettlements(groupId, pages * PAGE_SIZE)
+  const pending = usePendingSettlements(groupId)
   const [recording, setRecording] = React.useState<Transfer | null>(null)
   const [showing, setShowing] = React.useState<string | null>(null)
+  const shown = useSettlement(groupId, showing)
   const start = useAction()
+  const reminders = useReminders(groupId)
+  const autoReminders = useAutoReminders(groupId, user.uid)
+  const remind = useAction()
+  const switchAuto = useAction()
+  const [reminded, setReminded] = React.useState<string | null>(null)
   const names = new Map(members.map((m) => [m.uid, m.name]))
   const photos = new Map(members.map((m) => [m.uid, m.photo]))
   const nameOf = (uid: string) => (uid === user.uid ? "You" : (names.get(uid) ?? "A former member"))
 
-  const error = expenses.error ?? payments.error ?? settlements.error
+  const error = balances.error ?? payments.error ?? confirmed.error ?? pending.error
   if (error) return <ErrorText>{dataErrorMessage(error)}</ErrorText>
-  if (!expenses.data || !payments.data || !settlements.data) return <Loading />
+  if (!balances.data || !payments.data || !confirmed.data || !pending.data) return <Loading />
 
-  // Confirmed bank transfers count exactly like recorded payments, for what was actually paid.
-  const confirmed = settlements.data.filter((s) => s.status === "confirmed")
-  const net = netBalances(expenses.data, [
-    ...payments.data,
-    ...confirmed.map((s) => ({ from: s.from, to: s.to, amount: s.paidAmount ?? s.amount })),
-  ])
+  const net = balances.data.net
   const transfers = simplifyDebts(net)
   const mine = net.get(user.uid) ?? 0
-  const pending = settlements.data.filter((s) => s.status === "pending")
-  const open = settlements.data.find((s) => s.id === showing) ?? null
+
+  const sendReminder = async (t: Transfer) => {
+    setReminded(null)
+    const ok = await remind.run(() => remindDebtor(groupId, t.from), callErrorMessage)
+    if (ok) setReminded(`Emailed ${nameOf(t.from)} a reminder.`)
+  }
 
   const payByBank = async (t: Transfer) => {
     let id = ""
@@ -94,12 +108,13 @@ export function BalancesTab({ groupId, members }: { groupId: string; members: Me
               {formatVnd(Math.abs(mine))}
             </p>
           )}
+          {balances.data.updating && <Updating />}
         </div>
 
-        {open && (
+        {showing && shown.data && (
           <BankTransferCard
             groupId={groupId}
-            settlement={open}
+            settlement={shown.data}
             nameOf={nameOf}
             onClose={() => setShowing(null)}
           />
@@ -108,23 +123,45 @@ export function BalancesTab({ groupId, members }: { groupId: string; members: Me
         <Panel title="Settle up">
           <ErrorText>{start.error}</ErrorText>
           {transfers.length === 0 ? (
-            <Empty>Nobody owes anybody. Nice.</Empty>
+            balances.data.expenseCount > 0 ? (
+              // Money was spent and everyone's square: the stools get stacked away.
+              <div className="flex flex-col items-center gap-3 py-4 text-center">
+                <StoolsPutAway className="h-14 w-auto" />
+                <p className="text-sm text-muted">Nobody owes anybody. Nice.</p>
+              </div>
+            ) : (
+              <Empty>Nothing to settle yet. Add an expense and it shows up here.</Empty>
+            )
           ) : (
             <ul className="-my-2 divide-y divide-line">
               {transfers.map((t) => {
                 const iPay = t.from === user.uid
                 const iGet = t.to === user.uid
-                const inProgress = pending.find((s) => s.from === t.from && s.to === t.to)
+                const inProgress = pending.data?.find((s) => s.from === t.from && s.to === t.to)
                 return (
                   <li key={`${t.from}-${t.to}`} className="flex flex-wrap items-center gap-3 py-3">
-                    <Avatar name={names.get(t.from) ?? "?"} uid={t.from} photo={photos.get(t.from)} size="sm" />
+                    <Avatar
+                      name={names.get(t.from) ?? "?"}
+                      uid={t.from}
+                      photo={photos.get(t.from)}
+                      size="sm"
+                    />
                     <span className="text-sm font-semibold">{nameOf(t.from)}</span>
                     <ArrowRight className="size-4 text-muted" aria-label="pays" />
-                    <Avatar name={names.get(t.to) ?? "?"} uid={t.to} photo={photos.get(t.to)} size="sm" />
+                    <Avatar
+                      name={names.get(t.to) ?? "?"}
+                      uid={t.to}
+                      photo={photos.get(t.to)}
+                      size="sm"
+                    />
                     <span className="text-sm font-semibold">{nameOf(t.to)}</span>
                     <span className="ml-auto font-bold tabular-nums">{formatVnd(t.amount)}</span>
                     {iPay && !inProgress && (
-                      <Button size="sm" disabled={start.busy} onClick={() => void payByBank(t)}>
+                      <Button
+                        size="sm"
+                        disabled={start.busy || balances.data?.updating}
+                        onClick={() => void payByBank(t)}
+                      >
                         <Landmark className="size-3.5" aria-hidden />
                         Pay by bank transfer
                       </Button>
@@ -143,11 +180,49 @@ export function BalancesTab({ groupId, members }: { groupId: string; members: Me
                         Got paid in cash
                       </Button>
                     )}
+                    {iGet && t.amount >= MIN_REMINDER && (
+                      <RemindButton
+                        last={reminders.data?.get(`${t.from}_${t.to}`)?.lastAt ?? null}
+                        auto={reminders.data?.get(`${t.from}_${t.to}`)?.lastBy === "auto"}
+                        busy={remind.busy}
+                        onRemind={() => void sendReminder(t)}
+                      />
+                    )}
                   </li>
                 )
               })}
             </ul>
           )}
+          <ErrorText>{remind.error}</ErrorText>
+          {reminded && (
+            <p role="status" className="mt-3 text-sm text-owed">
+              {reminded}
+            </p>
+          )}
+          {(transfers.some((t) => t.to === user.uid) || autoReminders.data) && (
+            <label className="mt-4 flex items-start gap-2.5 rounded-xl bg-canvas p-3 text-sm ring-1 ring-line">
+              <input
+                type="checkbox"
+                checked={autoReminders.data ?? false}
+                disabled={autoReminders.data === undefined || switchAuto.busy}
+                onChange={(e) =>
+                  void switchAuto.run(
+                    () => setAutoReminders(groupId, user.uid, e.target.checked),
+                    dataErrorMessage,
+                  )
+                }
+                className="mt-0.5 size-4 shrink-0 accent-brand"
+              />
+              <span>
+                <span className="font-semibold">Email weekly reminders to people who owe me</span>
+                <span className="block text-xs text-muted">
+                  After 3 days unpaid, then at most once a week, in the morning. Nothing under{" "}
+                  {formatVnd(MIN_REMINDER)}.
+                </span>
+              </span>
+            </label>
+          )}
+          <ErrorText>{switchAuto.error}</ErrorText>
           {transfers.some((t) => t.from === user.uid) && (
             <p className="mt-3 text-xs text-muted">
               Paid in cash? Ask them to record it: only the person who gets the money can.
@@ -167,10 +242,10 @@ export function BalancesTab({ groupId, members }: { groupId: string; members: Me
       </div>
 
       <div className="flex flex-col gap-6">
-        {pending.length > 0 && (
+        {pending.data.length > 0 && (
           <Panel title="Bank transfers in progress">
             <ul className="-my-2 divide-y divide-line">
-              {pending.map((s) => (
+              {pending.data.map((s) => (
                 <PendingRow
                   key={s.id}
                   groupId={groupId}
@@ -183,9 +258,26 @@ export function BalancesTab({ groupId, members }: { groupId: string; members: Me
           </Panel>
         )}
 
-        <History groupId={groupId} nameOf={nameOf} payments={payments.data} confirmed={confirmed} />
+        <History
+          groupId={groupId}
+          nameOf={nameOf}
+          payments={payments.data}
+          confirmed={confirmed.data}
+          more={payments.more || confirmed.more}
+          onMore={() => setPages(pages + 1)}
+        />
       </div>
     </div>
+  )
+}
+
+/** A change you just made, still being counted by the server. */
+export function Updating() {
+  return (
+    <p className="mt-2 flex items-center gap-1.5 text-xs text-muted" role="status">
+      <RefreshCw className="size-3.5 animate-spin motion-reduce:animate-none" aria-hidden />
+      Updating balances…
+    </p>
   )
 }
 
@@ -374,11 +466,15 @@ function History({
   nameOf,
   payments,
   confirmed,
+  more,
+  onMore,
 }: {
   groupId: string
   nameOf: (uid: string) => string
   payments: Payment[]
   confirmed: Settlement[]
+  more: boolean
+  onMore: () => void
 }) {
   const user = useUser()
   const remove = useAction()
@@ -450,6 +546,7 @@ function History({
           ))}
         </ul>
       )}
+      {more && <ShowOlder onClick={onMore} />}
     </Panel>
   )
 }
@@ -514,5 +611,43 @@ function RecordPayment({
         </Button>
       </div>
     </form>
+  )
+}
+
+/**
+ * Emails the person who owes you. Once a day at most (the server checks too); says when the
+ * last reminder went, by you or the weekly email.
+ */
+function RemindButton({
+  last,
+  auto,
+  busy,
+  onRemind,
+}: {
+  last: Date | null
+  auto: boolean
+  busy: boolean
+  onRemind: () => void
+}) {
+  const now = Date.now()
+  const waiting = last !== null && now - last.getTime() < MANUAL_COOLDOWN_MS
+  return (
+    <span className="flex items-center gap-2">
+      {last && (
+        <span className="text-xs text-muted">
+          {auto ? "Weekly email" : "Reminded"} {timeAgo(last.getTime(), now)}
+        </span>
+      )}
+      <Button
+        size="sm"
+        variant="ghost"
+        disabled={busy || waiting}
+        title={waiting ? "You can remind them again tomorrow" : "Email them a reminder"}
+        onClick={onRemind}
+      >
+        <Mail className="size-3.5" aria-hidden />
+        Remind
+      </Button>
+    </span>
   )
 }

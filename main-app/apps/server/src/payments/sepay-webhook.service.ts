@@ -8,6 +8,7 @@ import {
 } from '@twg/shared';
 import { parseOrThrow } from '../common/zod-validation.pipe.js';
 import { lockMemberships } from '../expenses/ledger.js';
+import { FlagsService } from '../flags/flags.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../infra/prisma/prisma.service.js';
 import { OutboxService } from '../notifications/outbox.service.js';
@@ -31,6 +32,7 @@ export class SepayWebhookService {
     private readonly prisma: PrismaService,
     private readonly settlements: SettlementsService,
     private readonly outbox: OutboxService,
+    private readonly flags: FlagsService,
   ) {}
 
   async handle(authorization: string | undefined, body: unknown): Promise<WebhookOutcome> {
@@ -60,6 +62,9 @@ export class SepayWebhookService {
       return 'ignored';
     }
 
+    // Kill switch: with auto-confirm off, every transfer waits for the payee to confirm it.
+    const autoConfirm = await this.flags.isEnabled('sepayAutoConfirm', { userId: account.userId });
+
     const outcome = await this.prisma.$transaction(async (tx) => {
       // 4. Record it once. A retry of the same transaction inserts nothing and stops here.
       const id = randomUUID();
@@ -86,6 +91,7 @@ export class SepayWebhookService {
       // 5. Find the payment it is for: its code, owed to this account's owner, not yet confirmed.
       // Over the per-payment limit: keep the record, but let the payee look at it themselves.
       if (input.transferAmount > MAX_AMOUNT.VND) return this.unmatched(tx, account.userId, input);
+      if (!autoConfirm) return this.unmatched(tx, account.userId, input);
       const codes = codesIn(input);
       if (codes.length === 0) return this.unmatched(tx, account.userId, input);
       const [settlement] = await tx.$queryRaw<

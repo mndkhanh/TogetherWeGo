@@ -1,5 +1,6 @@
 import { BullModule } from '@nestjs/bullmq';
 import { Module } from '@nestjs/common';
+import { FlagsModule } from './flags/flags.module.js';
 import { APP_CONFIG, AppConfigModule } from './infra/config/app-config.module.js';
 import type { AppConfig } from './infra/config/env.schema.js';
 import { LoggerModule } from './infra/logger/logger.module.js';
@@ -20,6 +21,7 @@ import { RemindersModule } from './reminders/reminders.module.js';
     LoggerModule,
     PrismaModule,
     RedisModule,
+    FlagsModule,
     BullModule.forRootAsync({
       inject: [APP_CONFIG],
       useFactory: (config: AppConfig) => bullRootOptions(config),

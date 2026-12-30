@@ -10,6 +10,8 @@ import {
   RECEIPT_CONTENT_TYPES,
   type ReceiptContentType,
   type ReceiptUploadResponse,
+  type ScanResult,
+  toLocale,
   type UpdateExpenseInput,
 } from "@twg/shared"
 
@@ -95,6 +97,8 @@ function useExpenseMutation<TVariables, TResult>(
       void queryClient.invalidateQueries({ queryKey: expenseKeys.balances(groupId) })
       // An event's page shows what was spent for it.
       void queryClient.invalidateQueries({ queryKey: ["events"] })
+      // The private finance page counts your share of group spending.
+      void queryClient.invalidateQueries({ queryKey: ["finance"] })
     },
   })
 }
@@ -140,4 +144,15 @@ export async function uploadReceipt(groupId: string, file: File): Promise<string
   const res = await fetch(upload.url, { method: "POST", body: form })
   if (!res.ok) throw new ReceiptError(i18n.t("receipt.uploadFailed"))
   return upload.key
+}
+
+/**
+ * Asks the API to read an uploaded bill or transfer photo with AI. Returns suggestions only;
+ * nothing is saved until the expense is.
+ */
+export function scanReceipt(groupId: string, key: string): Promise<ScanResult> {
+  return api<ScanResult>(`/groups/${groupId}/receipts/scan`, {
+    method: "POST",
+    body: json({ key, locale: toLocale(i18n.language) }),
+  })
 }

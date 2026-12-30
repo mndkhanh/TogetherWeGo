@@ -36,7 +36,8 @@
     "gettingPaid": "Nhận tiền",
     "notificationSettings": "Thông báo và ngôn ngữ",
     "signOut": "Đăng xuất",
-    "language": "Ngôn ngữ"
+    "language": "Ngôn ngữ",
+    "myMoney": "Tiền của tôi"
   },
   "language": {
     "en": "English",
@@ -106,7 +107,6 @@
     "create": "Tạo nhóm"
   },
   "group": {
-    "allGroups": "Tất cả nhóm",
     "notInGroup": "Bạn không ở trong nhóm này",
     "notInGroupHint": "Có thể nhóm đã bị xoá, hoặc bạn đã rời hay bị xoá khỏi nhóm. Hãy xin thành viên một liên kết mời mới.",
     "loadFailed": "Chưa tải được nhóm này.",
@@ -226,6 +226,36 @@
     "type": "Dùng ảnh JPEG, PNG hoặc WebP",
     "size": "Dùng ảnh dưới {{mb}} MB",
     "uploadFailed": "Ảnh chưa tải lên được. Thử lại nhé."
+  },
+  "scan": {
+    "title": "Quét hóa đơn hoặc ảnh chuyển khoản",
+    "hint": "AI đọc ảnh và điền sẵn số tiền, ngày và tên khoản chi. Bạn kiểm tra lại trước khi lưu.",
+    "choose": "Chọn ảnh",
+    "working": "Đang xử lý…",
+    "uploading": "Đang tải ảnh lên…",
+    "reading": "Đang đọc ảnh…",
+    "failed": "Không đọc được ảnh. Bạn hãy tự điền nhé.",
+    "insightLabel": "Những gì AI đọc được",
+    "kind": {
+      "bill": "Hóa đơn",
+      "transfer": "Chuyển khoản",
+      "other": "Ảnh"
+    },
+    "dismiss": "Ẩn kết quả AI",
+    "someone": "Ai đó",
+    "sentTo": "chuyển cho",
+    "reference": "Nội dung chuyển khoản:",
+    "moreItems": "Xem tất cả (thêm {{count}} dòng)",
+    "fewerItems": "Thu gọn",
+    "otherCurrency": "Ảnh dùng {{currency}} nên số tiền chưa được điền. Hãy nhập theo tiền tệ của nhóm.",
+    "filled": "Đã điền: {{fields}}. Do AI đọc, bạn kiểm tra lại trước khi lưu nhé.",
+    "nothingFilled": "Không điền được gì từ ảnh này. Ảnh vẫn được đính kèm.",
+    "field": {
+      "title": "khoản chi",
+      "amount": "số tiền",
+      "date": "ngày",
+      "note": "ghi chú"
+    }
   },
   "balances": {
     "owed": "Bạn được nợ {{amount}}",
@@ -629,5 +659,140 @@
     "heading": "Nhận tiền",
     "intro": "Tiền đi thẳng từ ngân hàng của họ sang ngân hàng của bạn. TogetherWeGo không bao giờ giữ tiền.",
     "loadFailed": "Chưa tải được thông tin ngân hàng."
+  },
+  "landing": {
+    "skip": "Bỏ qua, đến nội dung",
+    "navLabel": "Tài khoản",
+    "openApp": "Mở ứng dụng",
+    "getStarted": "Bắt đầu",
+    "newBadge": "Mới: AI đọc hóa đơn giúp bạn",
+    "headline": "Chụp hóa đơn. Ai trả bao nhiêu, rõ ngay.",
+    "pitch": "TogetherWeGo dành cho những buổi đi chơi cùng bạn bè: chụp ảnh hóa đơn, AI điền sẵn khoản chi, ứng dụng tính ai nợ ai. Thanh toán bằng chuyển khoản ngân hàng.",
+    "startGroup": "Tạo nhóm",
+    "haveAccount": "Tôi đã có tài khoản",
+    "free": "Miễn phí, có tiếng Việt và tiếng Anh, cài được lên điện thoại.",
+    "demoLabel": "Hóa đơn 480.000 ₫ ở Bún chả Cô Ba, được AI đọc và chia đều cho bốn người: Lan, Minh, Huy và Thảo mỗi người 120.000 ₫.",
+    "demoRead": "Đọc từ ảnh",
+    "demoSplit": "Chia đều, 4 người",
+    "stepsTitle": "Từ bàn nhậu đến xong nợ trong ba bước",
+    "steps": {
+      "snap": {
+        "title": "Chụp hóa đơn",
+        "body": "Chụp hóa đơn hoặc biên lai. AI đọc tên quán, tổng tiền và ngày, và lưu ảnh cùng khoản chi."
+      },
+      "split": {
+        "title": "Chia theo cách của nhóm",
+        "body": "Chia đều, theo số tiền, theo phần trăm hoặc theo phần. Số dư của mọi người cập nhật ngay."
+      },
+      "settle": {
+        "title": "Trả bằng chuyển khoản",
+        "body": "Bấm Trả để có mã VietQR kèm số tiền và mã thanh toán. Khi tiền về, khoản nợ được đánh dấu đã trả."
+      }
+    },
+    "transferTitle": "Ảnh chụp chuyển khoản cũng được",
+    "transferBody": "Đã chuyển tiền cọc homestay bằng app ngân hàng? Quét ảnh chụp màn hình. AI đọc số tiền, ai chuyển cho ai và nội dung chuyển khoản, để khoản chi đúng ngay từ đầu.",
+    "transferDemoLabel": "Ảnh chụp Vietcombank chuyển 120.000 VND cho Tran Thi Lan, và những gì AI đọc được.",
+    "transferSummary": "Minh chuyển cho Lan 120.000 ₫, phần bún chả của Minh.",
+    "moreTitle": "Mọi thứ khác cho một buổi đi chơi",
+    "features": {
+      "plans": {
+        "title": "Lên kèo và điểm danh",
+        "body": "Chọn giờ và địa điểm, xem ai đi, ai chưa chắc và ai bận."
+      },
+      "qr": {
+        "title": "Trả bằng mã QR",
+        "body": "Tiền đi thẳng từ bạn này sang bạn kia qua ngân hàng. Ứng dụng không giữ tiền."
+      },
+      "reminders": {
+        "title": "Nhắc nhẹ nhàng",
+        "body": "Email sáng thứ Hai cho ai còn nợ, và lời nhắc trước mỗi kèo."
+      },
+      "history": {
+        "title": "Giữ lại mọi thay đổi",
+        "body": "Sửa hay xóa đều còn trong lịch sử, không ai thắc mắc con số từ đâu ra."
+      },
+      "languages": {
+        "title": "Tiếng Việt và tiếng Anh",
+        "body": "Mỗi người chọn ngôn ngữ của mình. Số tiền giữ đúng định dạng tiền tệ."
+      },
+      "install": {
+        "title": "Cài như một ứng dụng",
+        "body": "Thêm vào màn hình chính. Mở nhanh và chạy trên mọi điện thoại."
+      }
+    },
+    "privacyTitle": "Ảnh của bạn được xử lý thế nào",
+    "privacy": {
+      "openai": "Ảnh được lưu riêng tư cùng khoản chi. Để đọc ảnh, ảnh được gửi tới OpenAI và OpenAI không lưu lại.",
+      "review": "AI chỉ gợi ý. Không có gì được lưu cho đến khi bạn kiểm tra và tự bấm lưu.",
+      "money": "TogetherWeGo không bao giờ giữ tiền của bạn: mọi khoản trả đều đi thẳng giữa hai ngân hàng."
+    },
+    "ctaTitle": "Kéo ghế ngồi đi. Sổ nợ để tụi mình lo.",
+    "footer": "Dành cho những bữa vỉa hè, những chuyến đi…"
+  },
+  "finance": {
+    "title": "Tiền của tôi",
+    "privateNote": "Chỉ mình bạn thấy trang này.",
+    "addIn": "Tiền vào",
+    "addOut": "Tiền ra",
+    "in": "Tiền vào",
+    "out": "Tiền ra",
+    "month": "Tháng",
+    "prevMonth": "Tháng trước",
+    "nextMonth": "Tháng sau",
+    "currency": "Tiền tệ",
+    "loadFailed": "Không tải được dữ liệu. Tải lại trang để thử lại.",
+    "outBreakdown": "{{personal}} của riêng bạn, {{groups}} phần của bạn trong nhóm",
+    "leftOver": "Còn lại",
+    "settled": "Đã thanh toán trong tháng: chuyển {{out}}, nhận {{in}}",
+    "trendTitle": "Sáu tháng gần đây",
+    "showTable": "Xem dạng bảng",
+    "showChart": "Xem dạng biểu đồ",
+    "barLabel": "{{month}}: vào {{in}}, ra {{out}}",
+    "whereTitle": "Tiền đã đi đâu",
+    "whereHint": "Chi tiêu riêng của bạn và phần của bạn trong chi tiêu của nhóm.",
+    "nothingSpent": "Tháng này chưa chi gì.",
+    "groupShare": "Phần của bạn trong nhóm",
+    "groupsTitle": "Các nhóm của bạn",
+    "groupsHint": "Hiện tại bạn được nợ {{owed}} và đang nợ {{owe}}.",
+    "noGroups": "Bạn chưa tham gia nhóm nào.",
+    "archived": "Đã lưu trữ",
+    "yourShare": "Phần của bạn tháng này: {{amount}}",
+    "owedYou": "Được nợ {{amount}}",
+    "youOwe": "Bạn nợ {{amount}}",
+    "settledUp": "Đã xong nợ",
+    "entriesTitle": "Khoản ghi riêng",
+    "emptyTitle": "Tháng này chưa ghi gì",
+    "emptyBody": "Thêm lương, ly cà phê, tiền nhà: bất cứ gì không chia với nhóm. Chỉ bạn thấy được.",
+    "category": {
+      "salary": "Lương",
+      "freelance": "Việc làm thêm",
+      "gift": "Quà tặng",
+      "refund": "Hoàn tiền",
+      "food": "Ăn uống",
+      "transport": "Đi lại",
+      "home": "Nhà cửa và tiền thuê",
+      "bills": "Hóa đơn",
+      "shopping": "Mua sắm",
+      "health": "Sức khỏe",
+      "fun": "Vui chơi",
+      "travel": "Du lịch",
+      "other": "Khác"
+    },
+    "entry": {
+      "addTitle": "Ghi một khoản",
+      "editTitle": "Sửa khoản ghi",
+      "private": "Chỉ bạn thấy khoản này. Nó không xuất hiện trong nhóm nào.",
+      "kind": "Tiền vào hay ra",
+      "category": "Danh mục",
+      "notePlaceholder": "Cà phê với Lan, lương tháng 12",
+      "save": "Thêm",
+      "added": "Đã thêm",
+      "updated": "Đã cập nhật",
+      "actions": "Thao tác",
+      "edit": "Sửa",
+      "delete": "Xóa khoản ghi",
+      "deleteTitle": "Xóa khoản ghi này?",
+      "deleteBody": "Khoản {{amount}} sẽ bị xóa vĩnh viễn. Các nhóm của bạn không bị ảnh hưởng."
+    }
   }
 }

@@ -12,18 +12,90 @@ A small version of TogetherWeGo that runs entirely on Firebase:
   [`tests/rules.test.ts`](tests/rules.test.ts) against the emulator.
 - **Cloud Functions** ([`functions/src/index.ts`](functions/src/index.ts)) do the few things a
   client can't be trusted with: bank accounts, starting a bank-transfer payment, SePay keys and the
-  SePay webhook.
+  SePay webhook, reminder emails, and the AI assistant.
 
 Deploying the functions needs the pay-as-you-go **Blaze** plan (with a free monthly allowance a demo
 won't get near). Locally, everything runs in the emulators for free.
 
-What it does: create a group and share its invite link (the owner can replace the link, which stops
-old ones working); add expenses split equally between chosen members; see your balance and the
-fewest transfers that settle the group; pay by bank transfer (VietQR) or record cash; plan
-hangouts and RSVP.
+What it does: a landing page for people who aren't signed in; create a group and share its invite
+link (the owner can replace the link, which stops old ones working); add expenses split equally, by
+shares or by amounts, with receipt photos; ask an AI assistant about your money, or have it draft
+an expense from a message or a photo (for people you turn it on for); see your balance and the fewest transfers that settle
+the group; pay by bank transfer (VietQR) or record cash; remind people who owe you; plan hangouts
+and RSVP; and **My money**, a private page for your own money in and out, with your share of every
+group's spending added in.
 
-Compared with [`main-app`](../main-app/README.md) it leaves out receipts, chat, notifications,
-reminders, uneven splits, sorting out unmatched transfers, and Vietnamese UI.
+Compared with [`main-app`](../main-app/README.md) it leaves out group chat, sorting out unmatched
+transfers, and Vietnamese UI.
+
+## AI assistant
+
+People with access get **Assistant** in the left sidebar (and a ✦ button in the bar on phones). It
+opens a panel on the right: docked beside the page on wide screens, sliding over it on laptops,
+full screen on a phone. It can:
+
+- answer questions about your groups, balances, expenses and My money ("Who do I owe?", "What did I
+  spend on food this month?");
+- draft a group expense from a message ("Add 150k for coffee, split with everyone"), or a My money
+  entry ("I spent 65k on lunch", "I got paid 25m today");
+- read up to 6 photos at once (bills, receipts, transfer screenshots), sort each into a group
+  expense or a My money entry with a category, and draft one card per photo. Every card is saved
+  only when you tap **Add expense** / **Add to My money**, as your own write, checked by the
+  security rules like the forms; an expense keeps the photo it came from;
+- explain how to use the app.
+
+How it works: each question calls the `assistant` function
+([`functions/src/assistant.ts`](functions/src/assistant.ts)), which asks the OpenAI Responses API
+(`store: false`, so OpenAI doesn't keep the conversation). The model looks things up through tools
+the function runs itself: `get_groups`, `get_expenses`, `get_my_money`, and `propose_expense` /
+`propose_entry`, which check a draft (`checkDraft` / `checkEntry` in
+[`src/shared/chat.ts`](src/shared/chat.ts)) but save nothing. The tools only read groups you're in
+and your own My money.
+
+**Chats** live in Firestore at `users/{uid}/chats/{chatId}` (a title from the first question) with
+their `messages`, so they follow you between devices. Only you can read them. Start a **New chat**
+or go back to one under **Your chats**; each chat is its own conversation, and the model sees its
+last 20 messages. The function starts a chat with its first question and writes each question with
+its answer once the answer is in (a failed question leaves nothing, and the app offers **Try
+again**). From the app you can only mark drafts added or dismissed, and delete a chat. Photos
+aren't kept: a message just notes how many were sent.
+
+- **Who can use it:** only people with an `aiAccess/{uid}` document. The rules let you read your own
+  and nobody can write one from the app. Admins turn it on and off on the **AI access** page
+  (account menu, `/settings/ai-access`): type someone's email to turn it on, see everyone who has
+  it with today's question count, and turn it off. The page calls the `listAiAccess` and
+  `setAiAccess` functions ([`functions/src/admin.ts`](functions/src/admin.ts)), which refuse
+  anyone without an `admins/{uid}` document. The person must have signed in once.
+
+  **Admins** are added by hand: in the Firebase console, create `admins/<their uid>` with a
+  `grantedAt` timestamp (the uid is under Authentication), or use the script below with `--admin`.
+  The script can also grant AI access directly:
+
+  ```bash
+  pnpm ai:access --emulator someone@example.com          # local emulators
+  pnpm ai:access --project <project-id> someone@example.com
+  pnpm ai:access --project <project-id> --list           # who has it
+  pnpm ai:access --project <project-id> --revoke someone@example.com
+  pnpm ai:access --project <project-id> --admin someone@example.com   # make them an admin
+  ```
+
+  (For a real project the script uses your Application Default Credentials:
+  `gcloud auth application-default login`.)
+
+- **Limits:** 60 questions per person per day (Vietnam time), messages up to 2,000 characters, up
+  to 6 photos per message, each shrunk well under 4 MB.
+- **The key:** `pnpm exec firebase functions:secrets:set OPENAI_API_KEY` before deploying. For the
+  emulators, put `OPENAI_API_KEY=sk-...` in `functions/.secret.local` (gitignored). Without a key
+  it answers "The AI assistant isn't set up yet." In `functions/.env` (or `.env.local` for the
+  emulators), `OPENAI_MODEL` changes the model (default `gpt-5.4-mini`) and `OPENAI_BASE_URL`
+  points at another Responses-compatible endpoint.
+
+## My money
+
+**My money** (header link) is only ever visible to you: entries live in `users/{uid}/entries`, which
+the rules keep to their owner. Add money in (pay, gifts…) and money out (rent, food…) by category.
+For each month it shows money in, money out (yours plus your share of group expenses), what's left
+over, the last six months, where the money went, and what each group owes you or you owe it.
 
 ## Bank transfers and SePay
 
@@ -65,7 +137,7 @@ cd demo
 pnpm install
 npm install --prefix functions   # the functions are deployed on their own, so they use npm
 cp .env.example .env.local       # points the app at the emulators
-pnpm emulators                   # builds the functions; Auth :9099, Firestore :8085, Functions :5001, UI http://localhost:4005
+pnpm emulators                   # builds the functions; Auth :9099, Firestore :8085, Functions :5001, Storage :9199, UI http://localhost:4005
 pnpm dev                         # http://localhost:5180 (separate terminal)
 ```
 
@@ -75,7 +147,7 @@ project, and needs no login. Their data is gone when they stop.
 ## Checks
 
 ```bash
-pnpm format:check && pnpm typecheck && pnpm test   # unit tests (money maths)
+pnpm format:check && pnpm typecheck && pnpm test   # unit tests (money maths, reminders, assistant drafts, My money)
 pnpm test:rules                                     # starts the Firestore emulator, runs the rules tests
 pnpm test:payments                                  # Auth + Firestore + Functions emulators: bank transfers and the SePay webhook
 pnpm build
@@ -108,6 +180,9 @@ pnpm build
 | `src/lib/payments.ts`                       | Bank accounts, bank-transfer payments, SePay (calls the functions)                    |
 | `src/shared/`                               | Bank list and payment codes, used by the app and the functions (copied from main-app) |
 | `functions/src/index.ts`                    | Cloud Functions: bank accounts, payments, SePay key and webhook                       |
+| `functions/src/assistant.ts`                | The `assistant` function: the AI assistant and its tools                              |
+| `functions/src/admin.ts`                    | The AI access page's functions, for admins                                            |
+| `functions/scripts/ai-access.mjs`           | Turn the AI assistant on or off for someone (`pnpm ai:access`)                        |
 | `scripts/sepay-simulate.mjs`                | Pretend to be SePay locally                                                           |
 | `src/pages`, `src/components`               | Screens                                                                               |
 | `firestore.rules`, `firestore.indexes.json` | Access control and indexes (deployed with `pnpm firebase:deploy`)                     |

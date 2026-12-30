@@ -106,6 +106,8 @@ module "services" {
   origin_verify_secret   = random_password.origin_verify.result
   google_client_id       = var.google_client_id
   google_client_secret   = var.google_client_secret
+  launchdarkly_sdk_key   = var.launchdarkly_sdk_key
+  openai_api_key         = var.openai_api_key
   receipts_bucket_name   = module.storage.bucket_name
   receipts_bucket_arn    = module.storage.bucket_arn
   aws_region             = data.aws_region.current.region

@@ -10,6 +10,7 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import {
   type BalancesResponse,
   createExpenseShape,
@@ -20,6 +21,9 @@ import {
   type ReceiptUploadInput,
   type ReceiptUploadResponse,
   receiptUploadSchema,
+  type ScanReceiptInput,
+  type ScanResult,
+  scanReceiptSchema,
   updateExpenseShape,
 } from '@twg/shared';
 import { type AuthUser, CurrentUser } from '../auth/auth-user.js';
@@ -28,6 +32,8 @@ import { ExpensesService } from './expenses.service.js';
 
 const GroupId = () => Param('groupId', new ParseUUIDPipe());
 const ExpenseId = () => Param('expenseId', new ParseUUIDPipe());
+/** Each scan is a paid OpenAI call, so a person can't fire them off in a loop. */
+const SCAN_LIMIT = { default: { limit: 10, ttl: 60_000 } };
 
 /**
  * Bodies are checked for shape here; amount limits and split totals depend on the group's
@@ -67,6 +73,17 @@ export class ExpensesController {
     @Body(new ZodValidationPipe(receiptUploadSchema)) body: ReceiptUploadInput,
   ): Promise<ReceiptUploadResponse> {
     return this.expenses.createReceiptUpload(groupId, user.id, body);
+  }
+
+  @Post('groups/:groupId/receipts/scan')
+  @HttpCode(200)
+  @Throttle(SCAN_LIMIT)
+  scanReceipt(
+    @CurrentUser() user: AuthUser,
+    @GroupId() groupId: string,
+    @Body(new ZodValidationPipe(scanReceiptSchema)) body: ScanReceiptInput,
+  ): Promise<ScanResult> {
+    return this.expenses.scanReceipt(groupId, user.id, body);
   }
 
   @Get('expenses/:expenseId')

@@ -3,6 +3,8 @@ dist/
 .env
 .env.*
 !.env.example
+# Function secrets for the emulator (OPENAI_API_KEY and friends).
+.secret.local
 .firebase/
 .emulator-data/
 *-debug.log

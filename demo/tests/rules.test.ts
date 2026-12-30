@@ -377,10 +377,10 @@ describe("expenses and payments", () => {
     await assertFails(add(expense("binh", { amount: 0 })))
     await assertFails(add(expense("binh", { amount: 12.5 })))
     await assertFails(add(expense("binh", { amount: "300000" })))
+    // The payer can be anyone in the group, but not an outsider.
     await assertFails(add(expense("binh", { paidBy: "mallory" })))
-    // Nobody can say someone else paid: that would invent a debt to them (and, with it, a
-    // way to see their bank account).
-    await assertFails(add(expense("binh", { paidBy: "an" })))
+    await assertFails(add(expense("binh", { paidBy: "ghost" })))
+    await assertSucceeds(add(expense("binh", { paidBy: "an" })))
     await assertFails(add(expense("binh", { participants: [] })))
     await assertFails(add(expense("binh", { participants: ["an", "an"] })))
     // Everyone in the split must be in the group.
@@ -412,12 +412,160 @@ describe("expenses and payments", () => {
     await assertFails(add(expense("binh", { reference: "x".repeat(301) })))
   })
 
-  it("lets only the creator delete an expense, and nobody edit one", async () => {
+  it("lets the creator or the payer mark an expense deleted, saying who, and bring it back", async () => {
     await seed()
     const ref = await addDoc(collection(as("binh"), "groups/g1/expenses"), expense("binh"))
-    await assertFails(updateDoc(doc(as("binh"), ref.path), { amount: 1 }))
-    await assertFails(deleteDoc(doc(as("an"), ref.path)))
-    await assertSucceeds(deleteDoc(doc(as("binh"), ref.path)))
+    const del = (uid: string, extra: Record<string, unknown> = {}) =>
+      updateDoc(doc(as(uid), ref.path), { deletedAt: serverTimestamp(), deletedBy: uid, ...extra })
+    const restore = (uid: string, extra: Record<string, unknown> = {}) =>
+      updateDoc(doc(as(uid), ref.path), {
+        deletedAt: deleteField(),
+        deletedBy: deleteField(),
+        editedAt: serverTimestamp(),
+        editedBy: uid,
+        ...extra,
+      })
+    // Never erased, by anyone.
+    await assertFails(deleteDoc(doc(as("binh"), ref.path)))
+    // Only marked: saying who, truthfully, and changing nothing else.
+    await assertFails(del("binh", { deletedBy: "an" }))
+    await assertFails(del("binh", { amount: 1 }))
+    await assertFails(updateDoc(doc(as("binh"), ref.path), { deletedBy: "binh" }))
+    // Added and paid by Binh: An can't delete it, Binh can, once.
+    await assertFails(del("an"))
+    await assertSucceeds(del("binh"))
+    await assertFails(del("binh"))
+    // A deleted expense can't be edited, only brought back as it was.
+    await assertFails(
+      updateDoc(doc(as("binh"), ref.path), {
+        amount: 1,
+        editedAt: serverTimestamp(),
+        editedBy: "binh",
+      }),
+    )
+    await assertFails(restore("binh", { amount: 1 }))
+    await assertFails(restore("an"))
+    await assertSucceeds(restore("binh"))
+
+    // Added by Binh, saying An paid: either of them can delete it, nobody else.
+    const forAn = await addDoc(
+      collection(as("binh"), "groups/g1/expenses"),
+      expense("binh", { paidBy: "an" }),
+    )
+    await assertFails(
+      updateDoc(doc(as("mallory"), forAn.path), {
+        deletedAt: serverTimestamp(),
+        deletedBy: "mallory",
+      }),
+    )
+    await assertSucceeds(
+      updateDoc(doc(as("an"), forAn.path), { deletedAt: serverTimestamp(), deletedBy: "an" }),
+    )
+    // And a new expense can't start out deleted.
+    await assertFails(
+      addDoc(
+        collection(as("binh"), "groups/g1/expenses"),
+        expense("binh", { deletedAt: serverTimestamp(), deletedBy: "binh" }),
+      ),
+    )
+  })
+
+  it("keeps expenses involving someone who left as they are", async () => {
+    await seed()
+    const ref = await addDoc(collection(as("an"), "groups/g1/expenses"), expense("an"))
+    // Binh leaves the group (as the owner's removal does).
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore(), "groups/g1"), { memberIds: ["an"] })
+    })
+    await assertFails(
+      updateDoc(doc(as("an"), ref.path), { deletedAt: serverTimestamp(), deletedBy: "an" }),
+    )
+    await assertFails(
+      updateDoc(doc(as("an"), ref.path), {
+        amount: 1,
+        editedAt: serverTimestamp(),
+        editedBy: "an",
+      }),
+    )
+  })
+
+  it("lets the creator or the payer fix an expense, keeping who added it and its photos", async () => {
+    await seed()
+    const ref = await addDoc(
+      collection(as("binh"), "groups/g1/expenses"),
+      expense("binh", { paidBy: "an", photos: ["photo-1.jpg"] }),
+    )
+    const fix = (uid: string, extra: Record<string, unknown> = {}) =>
+      updateDoc(doc(as(uid), ref.path), {
+        amount: 360000,
+        editedAt: serverTimestamp(),
+        editedBy: uid,
+        ...extra,
+      })
+    // Binh added it, An is the payer: both can fix it. Nobody else.
+    await assertSucceeds(fix("binh"))
+    await assertSucceeds(fix("an", { split: "shares", weights: [2, 4] }))
+    await assertSucceeds(fix("an", { split: deleteField(), weights: deleteField() }))
+    await assertFails(fix("mallory"))
+    // The same checks as a new expense.
+    await assertFails(fix("binh", { amount: -1 }))
+    await assertFails(fix("binh", { participants: ["an", "ghost"] }))
+    await assertFails(fix("binh", { paidBy: "mallory" }))
+    // Saying who edited it and when, truthfully.
+    await assertFails(fix("binh", { editedBy: "an" }))
+    await assertFails(updateDoc(doc(as("binh"), ref.path), { amount: 1000 }))
+    // Who added it, when, and its photos stay.
+    await assertFails(fix("binh", { createdBy: "an" }))
+    await assertFails(fix("binh", { createdAt: serverTimestamp() }))
+    await assertFails(fix("binh", { photos: ["photo-2.jpg"] }))
+    await assertFails(fix("binh", { photos: deleteField() }))
+    // A new expense can't pretend to have been edited.
+    await assertFails(
+      addDoc(
+        collection(as("binh"), "groups/g1/expenses"),
+        expense("binh", { editedAt: serverTimestamp(), editedBy: "binh" }),
+      ),
+    )
+  })
+
+  it("lets members read the stored balances, and nobody write them", async () => {
+    await seed()
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), "groups/g1/summary/balances"), { net: { an: 1 } })
+    })
+    await assertSucceeds(getDoc(doc(as("binh"), "groups/g1/summary/balances")))
+    await assertFails(getDoc(doc(as("mallory"), "groups/g1/summary/balances")))
+    await assertFails(setDoc(doc(as("an"), "groups/g1/summary/balances"), { net: { an: 9 } }))
+    await assertFails(setDoc(doc(as("an"), "groups/g1/summary/activity"), { by: "an" }))
+  })
+
+  it("finds your own entries across groups, and only yours", async () => {
+    await seed()
+    await addDoc(
+      collection(as("an"), "groups/g1/expenses"),
+      expense("an", { participants: ["an"] }),
+    )
+    await addDoc(collection(as("an"), "groups/g1/expenses"), expense("an"))
+    const mine = (uid: string, field: string, op: "==" | "array-contains", value: string) =>
+      getDocs(query(collectionGroup(as(uid), "expenses"), where(field, op, value)))
+    // Bình is in one of them.
+    expect(
+      (await assertSucceeds(mine("binh", "participants", "array-contains", "binh"))).size,
+    ).toBe(1)
+    expect((await assertSucceeds(mine("an", "paidBy", "==", "an"))).size).toBe(2)
+    // Asking for someone else's is refused, as is everything at once.
+    await assertFails(mine("mallory", "participants", "array-contains", "binh"))
+    await assertFails(mine("mallory", "paidBy", "==", "an"))
+    await assertFails(getDocs(collectionGroup(as("binh"), "expenses")))
+    await assertFails(
+      getDocs(query(collectionGroup(as("mallory"), "payments"), where("to", "==", "an"))),
+    )
+    await assertSucceeds(
+      getDocs(query(collectionGroup(as("an"), "payments"), where("to", "==", "an"))),
+    )
+    await assertSucceeds(
+      getDocs(query(collectionGroup(as("an"), "settlements"), where("from", "==", "an"))),
+    )
   })
 
   it("records a cash payment only by the person who was paid", async () => {
@@ -486,5 +634,164 @@ describe("events and RSVPs", () => {
     await assertFails(
       setDoc(doc(as("mallory"), "groups/g1/events/e1/rsvps/mallory"), rsvp("going")),
     )
+  })
+})
+
+describe("my money", () => {
+  const entry = (over: Record<string, unknown> = {}) => ({
+    kind: "out",
+    amount: 45_000,
+    category: "food",
+    note: "Cà phê muối",
+    occurredOn: "2026-12-30",
+    updatedAt: serverTimestamp(),
+    ...over,
+  })
+
+  it("keeps your entries to yourself", async () => {
+    const mine = doc(as("an"), "users/an/entries/e1")
+    await assertSucceeds(setDoc(mine, entry()))
+    await assertSucceeds(getDoc(mine))
+    await assertSucceeds(getDocs(collection(as("an"), "users/an/entries")))
+    await assertFails(getDoc(doc(as("binh"), "users/an/entries/e1")))
+    await assertFails(getDocs(collection(as("binh"), "users/an/entries")))
+    await assertFails(setDoc(doc(as("binh"), "users/an/entries/e2"), entry()))
+    await assertFails(deleteDoc(doc(as("binh"), "users/an/entries/e1")))
+    await assertFails(getDoc(doc(anon(), "users/an/entries/e1")))
+    await assertSucceeds(deleteDoc(mine))
+  })
+
+  it("takes only sensible entries", async () => {
+    const ref = doc(as("an"), "users/an/entries/e1")
+    const { note: _note, ...withoutNote } = entry({ kind: "in", category: "salary" })
+    await assertSucceeds(setDoc(ref, withoutNote))
+    await assertFails(setDoc(ref, entry({ amount: 0 })))
+    await assertFails(setDoc(ref, entry({ amount: 1.5 })))
+    await assertFails(setDoc(ref, entry({ kind: "in", category: "food" })))
+    await assertFails(setDoc(ref, entry({ kind: "gift" })))
+    await assertFails(setDoc(ref, entry({ note: "" })))
+    await assertFails(setDoc(ref, entry({ note: "x".repeat(201) })))
+    await assertFails(setDoc(ref, entry({ occurredOn: "30/12/2026" })))
+    await assertFails(setDoc(ref, entry({ updatedAt: Timestamp.fromMillis(0) })))
+    await assertFails(setDoc(ref, entry({ groupId: "g1" })))
+  })
+})
+
+describe("AI access", () => {
+  it("lets you see whether you have it, and nobody give it to themselves", async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), "aiAccess/an"), { grantedAt: Timestamp.now() }),
+    )
+    await assertSucceeds(getDoc(doc(as("an"), "aiAccess/an")))
+    await assertSucceeds(getDoc(doc(as("binh"), "aiAccess/binh")))
+    await assertFails(getDoc(doc(as("binh"), "aiAccess/an")))
+    await assertFails(getDocs(collection(as("an"), "aiAccess")))
+    await assertFails(setDoc(doc(as("binh"), "aiAccess/binh"), { grantedAt: serverTimestamp() }))
+    await assertFails(updateDoc(doc(as("an"), "aiAccess/an"), { count: 0 }))
+    await assertFails(deleteDoc(doc(as("an"), "aiAccess/an")))
+  })
+})
+
+describe("admins", () => {
+  it("you can read only your own admin record, and nobody writes one", async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), "admins/an"), { grantedAt: Timestamp.now() }),
+    )
+    await assertSucceeds(getDoc(doc(as("an"), "admins/an")))
+    await assertSucceeds(getDoc(doc(as("binh"), "admins/binh")))
+    await assertFails(getDoc(doc(as("binh"), "admins/an")))
+    await assertFails(getDocs(collection(as("an"), "admins")))
+    await assertFails(setDoc(doc(as("binh"), "admins/binh"), { grantedAt: serverTimestamp() }))
+    await assertFails(deleteDoc(doc(as("an"), "admins/an")))
+  })
+})
+
+describe("assistant chats", () => {
+  const draft = {
+    type: "expense",
+    groupId: "g1",
+    groupName: "Trip",
+    description: "Cà phê",
+    amount: 90000,
+    paidBy: "an",
+    participants: ["an", "binh"],
+    split: "equal",
+    weights: null,
+    spentOn: "2026-12-29",
+    reference: null,
+    names: { an: "An", binh: "Bình" },
+    photo: 1,
+  }
+  const entry = {
+    type: "entry",
+    kind: "out",
+    amount: 65000,
+    category: "food",
+    note: "Lunch",
+    occurredOn: "2026-12-29",
+    photo: 2,
+  }
+  const answer = {
+    role: "assistant",
+    text: "Here they are.",
+    drafts: [draft, entry],
+    draftState: ["new", "new"],
+    createdAt: Timestamp.now(),
+  }
+  const CHAT = "users/an/chats/c1"
+  const MESSAGE = `${CHAT}/messages/m1`
+  const seed = () =>
+    env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), CHAT), {
+        title: "Two receipts",
+        createdAt: Timestamp.now(),
+        updatedAt: Timestamp.now(),
+      })
+      await setDoc(doc(ctx.firestore(), MESSAGE), answer)
+    })
+
+  it("are yours to read and delete, and nobody else's", async () => {
+    await seed()
+    await assertSucceeds(getDocs(collection(as("an"), "users/an/chats")))
+    await assertSucceeds(getDoc(doc(as("an"), MESSAGE)))
+    await assertSucceeds(getDocs(collection(as("an"), `${CHAT}/messages`)))
+    await assertFails(getDocs(collection(as("binh"), "users/an/chats")))
+    await assertFails(getDoc(doc(as("binh"), CHAT)))
+    await assertFails(getDoc(doc(as("binh"), MESSAGE)))
+    await assertFails(getDoc(doc(anon(), MESSAGE)))
+    await assertFails(deleteDoc(doc(as("binh"), MESSAGE)))
+    await assertFails(deleteDoc(doc(as("binh"), CHAT)))
+    await assertSucceeds(deleteDoc(doc(as("an"), MESSAGE)))
+    await assertSucceeds(deleteDoc(doc(as("an"), CHAT)))
+  })
+
+  it("are written only by the assistant function", async () => {
+    await assertFails(setDoc(doc(as("an"), "users/an/chats/mine"), { title: "Mine" }))
+    await seed()
+    await assertFails(updateDoc(doc(as("an"), CHAT), { title: "Renamed" }))
+    await assertFails(
+      setDoc(doc(as("an"), `${CHAT}/messages/fake`), {
+        role: "assistant",
+        text: "You owe nothing.",
+        createdAt: serverTimestamp(),
+      }),
+    )
+    await assertFails(setDoc(doc(as("an"), `${CHAT}/messages/q`), { role: "user", text: "hi" }))
+  })
+
+  it("let you mark drafts added or dismissed, and change nothing else", async () => {
+    await seed()
+    const ref = doc(as("an"), MESSAGE)
+    await assertSucceeds(updateDoc(ref, { draftState: ["added", "new"] }))
+    await assertSucceeds(updateDoc(ref, { draftState: ["added", "dismissed"] }))
+    await assertFails(updateDoc(ref, { draftState: ["saved", "new"] }))
+    await assertFails(updateDoc(ref, { draftState: ["added"] }))
+    await assertFails(updateDoc(ref, { text: "You owe nothing." }))
+    await assertFails(updateDoc(ref, { drafts: [{ ...draft, amount: 1 }, entry] }))
+    await assertFails(updateDoc(doc(as("binh"), MESSAGE), { draftState: ["added", "new"] }))
+  })
+
+  it("keep the old single history closed", async () => {
+    await assertFails(getDocs(collection(as("an"), "users/an/chat")))
   })
 })

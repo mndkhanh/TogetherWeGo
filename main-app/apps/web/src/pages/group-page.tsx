@@ -64,7 +64,7 @@ function BackLink() {
       nativeButton={false}
     >
       <ArrowLeftIcon data-icon="inline-start" />
-      {t("group.allGroups")}
+      {t("common.yourGroups")}
     </Button>
   )
 }

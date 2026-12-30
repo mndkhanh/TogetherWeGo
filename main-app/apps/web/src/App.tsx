@@ -8,9 +8,11 @@ import { useRealtime } from "@/lib/notifications"
 import { clearReturnTo, peekReturnTo, rememberReturnTo } from "@/lib/return-to"
 import { AuthCallbackPage } from "@/pages/auth-callback-page"
 import { EventPage } from "@/pages/event-page"
+import { FinancePage } from "@/pages/finance-page"
 import { GroupPage } from "@/pages/group-page"
 import { HomePage } from "@/pages/home-page"
 import { InvitePage } from "@/pages/invite-page"
+import { LandingPage } from "@/pages/landing-page"
 import { LoginPage } from "@/pages/login-page"
 import { NotificationSettingsPage } from "@/pages/notification-settings-page"
 import { NotificationsPage } from "@/pages/notifications-page"
@@ -40,6 +42,8 @@ function RequireAuth() {
 
   if (state.status === "loading") return <FullPageSpinner />
   if (state.status === "signed-out") {
+    // Visitors at the front door see what the app is; deeper links sign in and come back.
+    if (location.pathname === "/") return <LandingPage />
     rememberReturnTo(location.pathname + location.search)
     return <Navigate to="/login" replace />
   }
@@ -66,11 +70,13 @@ export function App() {
           <Route path="settings/payments" element={<PaymentSettingsPage />} />
           <Route path="settings/notifications" element={<NotificationSettingsPage />} />
           <Route path="notifications" element={<NotificationsPage />} />
+          <Route path="finance" element={<FinancePage />} />
         </Route>
         <Route element={<GuestOnly />}>
           <Route path="login" element={<LoginPage />} />
           <Route path="register" element={<RegisterPage />} />
         </Route>
+        <Route path="welcome" element={<LandingPage />} />
         <Route path="auth/callback" element={<AuthCallbackPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

@@ -3,17 +3,28 @@ rules_version = '2';
 // TogetherWeGo demo: there is no server, so these rules are the whole backend's access control.
 //
 //   groups/{groupId}                        name, ownerId, inviteCode, inviteExpiresAt, memberIds, createdAt
-//   invites/{code}                          groupId, expiresAt: the short code in a join link, /j/CODE
-//   users/{uid}                             name, altName?, photo: your profile (only you read it)
 //     members/{uid}                         uid, name, altName?, photo?, role, code, joinedAt
 //     expenses/{expenseId}                  description, amount, paidBy, participants, spentOn, createdBy, createdAt,
 //                                           and optionally split + weights (uneven), photos (file names in Storage), reference,
-//                                           eventId (the plan it was for)
+//                                           eventId (the plan it was for), editedAt + editedBy, deletedAt + deletedBy
+//                                           (deleted ones stay, marked, and count for nothing)
 //     payments/{paymentId}                  from, to, amount, note, createdBy, createdAt
 //     events/{eventId}                      title, startsAt, location, createdBy, createdAt
 //       rsvps/{uid}                         status, name, updatedAt
 //     settlements/{settlementId}            from, to, amount, code, status, via, paidAmount, ...
 //       private/bank                        the payee's bank details for that payment
+//     summary/balances, summary/activity    running balances and the latest change (functions only)
+//     reminders/{debtor}_{creditor}         reminder emails sent about a debt (functions only)
+//     autoReminders/{uid}                   on: weekly reminder emails to whoever owes you here
+//   invites/{code}                          groupId, expiresAt: the short code in a join link, /j/CODE
+//   users/{uid}                             name, altName?, photo: your profile (only you read it)
+//     notifications/{id}                    kind, groupId, by, title, body, tab, createdAt, readAt (the bell)
+//     entries/{id}                          kind, amount, category, note?, occurredOn, updatedAt: My money (only you)
+//     chats/{chatId}                        title, createdAt, updatedAt: your chats with the AI assistant
+//       messages/{id}                       role, text, photos?, drafts?, draftState?, createdAt (the assistant
+//                                           function writes them; you read, mark drafts, delete a chat)
+//   aiAccess/{uid}                          grantedAt, day, count: may use the AI assistant (functions only)
+//   admins/{uid}                            grantedAt: may turn AI access on and off (added by hand)
 //   paymentAccounts/{uid}                   your bank account and SePay key hash
 //   paymentCodes/{code}, sepayTransfers/…   server only
 //
@@ -24,8 +35,8 @@ rules_version = '2';
 //
 // Everything in a group is visible only to its members. Joining needs the group's invite code
 // (shared as a link), and the owner can remove members. Amounts are whole VND. Nothing is ever
-// updated in place except a group's name, invite code and member list, events (by whoever
-// created them) and your own RSVP.
+// updated in place except a group's name, invite code and member list, expenses (by whoever
+// added them or paid), events (by whoever created them) and your own RSVP.
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -83,6 +94,20 @@ service cloud.firestore {
     // which may not exist yet).
     match /{path=**}/members/{memberId} {
       allow read: if signedIn() && (memberId == uid() || resource.data.uid == uid());
+    }
+
+    // Your activity: expenses, payments and bank transfers that involve you, across all your
+    // groups in one query each (collection group queries filtered to you). Only entries you're
+    // part of, which you could already read in the group itself.
+    match /{path=**}/expenses/{expenseId} {
+      allow read: if signedIn()
+        && (uid() in resource.data.participants || resource.data.paidBy == uid());
+    }
+    match /{path=**}/payments/{paymentId} {
+      allow read: if signedIn() && (resource.data.from == uid() || resource.data.to == uid());
+    }
+    match /{path=**}/settlements/{settlementId} {
+      allow read: if signedIn() && (resource.data.from == uid() || resource.data.to == uid());
     }
 
     // Only you see your bank account and SePay status. All changes go through functions.
@@ -179,6 +204,72 @@ service cloud.firestore {
         && photoOk(request.resource.data)
         && request.resource.data.updatedAt == request.time;
       allow delete: if false;
+
+      // Your notifications (the bell), written by the functions (functions/src/notify.ts). You
+      // read them, and mark them read; nothing else changes.
+      match /notifications/{notificationId} {
+        allow read: if signedIn() && userId == uid();
+        allow update: if signedIn() && userId == uid()
+          && resource.data.readAt == null
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readAt'])
+          && request.resource.data.readAt == request.time;
+        allow create, delete: if false;
+      }
+    }
+
+    // My money: your own income and spending, for nobody's eyes but yours. Categories match
+    // src/shared/finance.ts.
+    function entryOk(data) {
+      return data.keys().hasAll(['kind', 'amount', 'category', 'occurredOn', 'updatedAt'])
+        && data.keys().hasOnly(['kind', 'amount', 'category', 'note', 'occurredOn', 'updatedAt'])
+        && money(data.amount)
+        && ((data.kind == 'in'
+              && data.category in ['salary', 'freelance', 'gift', 'refund', 'other'])
+          || (data.kind == 'out'
+              && data.category in ['food', 'transport', 'home', 'bills', 'shopping', 'health', 'fun', 'travel', 'other']))
+        && (!('note' in data) || text(data.note, 1, 200))
+        && data.occurredOn is string && data.occurredOn.matches('^20[0-9]{2}-[01][0-9]-[0-3][0-9]$')
+        && data.updatedAt == request.time;
+    }
+
+    match /users/{userId}/entries/{entryId} {
+      allow read, delete: if signedIn() && userId == uid();
+      allow create, update: if signedIn() && userId == uid() && entryOk(request.resource.data);
+    }
+
+    // Your chats with the AI assistant. Only the assistant function starts a chat and writes its
+    // messages; you can read them, delete a chat, and change nothing but which drafts you added
+    // or dismissed.
+    match /users/{userId}/chats/{chatId} {
+      allow read, delete: if signedIn() && userId == uid();
+      allow create, update: if false;
+
+      match /messages/{messageId} {
+        allow read, delete: if signedIn() && userId == uid();
+        allow create: if false;
+        allow update: if signedIn() && userId == uid()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['draftState'])
+          && 'drafts' in resource.data
+          && request.resource.data.draftState is list
+          && request.resource.data.draftState.size() == resource.data.drafts.size()
+          && request.resource.data.draftState.size() <= 10
+          && request.resource.data.draftState.hasOnly(['new', 'added', 'dismissed']);
+      }
+    }
+
+    // Who may use the AI assistant. Granted on the AI access page or with `pnpm ai:access`; the
+    // assistant function keeps the daily count here. You can read yours, so the app knows whether
+    // to offer it.
+    match /aiAccess/{userId} {
+      allow get: if signedIn() && userId == uid();
+      allow list, write: if false;
+    }
+
+    // Who may manage AI access (the AI access page, through functions/src/admin.ts). Added by hand
+    // in the Firebase console or with `pnpm ai:access --admin`. You can read yours.
+    match /admins/{userId} {
+      allow get: if signedIn() && userId == uid();
+      allow list, write: if false;
     }
 
     match /paymentAccounts/{ownerId} {
@@ -327,34 +418,94 @@ service cloud.firestore {
       match /expenses/{expenseId} {
         allow read: if isMember(groupId);
 
-        // You can only record money you paid yourself (otherwise anyone could invent a debt to
-        // someone else). Split equally between participants, or by their weights (computed the
-        // same way by every client, src/shared/money.ts), who must all be in the group.
-        allow create: if isMember(groupId)
-          && request.resource.data.keys().hasAll(['description', 'amount', 'paidBy', 'participants', 'spentOn', 'createdBy', 'createdAt'])
-          && request.resource.data.keys().hasOnly(['description', 'amount', 'paidBy', 'participants', 'split', 'weights', 'spentOn', 'createdBy', 'createdAt', 'photos', 'reference', 'eventId'])
-          && photosOk(request.resource.data.get('photos', []))
-          && (!('reference' in request.resource.data) || text(request.resource.data.reference, 1, 300))
-          && request.resource.data.createdBy == uid()
-          && request.resource.data.createdAt == request.time
-          && text(request.resource.data.description, 1, 120)
-          && money(request.resource.data.amount)
-          && request.resource.data.paidBy == uid()
-          && request.resource.data.participants is list
-          && request.resource.data.participants.size() >= 1
-          && request.resource.data.participants.size() <= 50
-          && request.resource.data.participants.toSet().size() == request.resource.data.participants.size()
-          && memberIds(groupId).hasAll(request.resource.data.participants)
-          && splitOk(request.resource.data)
-          // Optionally for one of this group's plans.
-          && (!('eventId' in request.resource.data)
-            || (request.resource.data.eventId is string
-              && exists(/databases/$(database)/documents/groups/$(groupId)/events/$(request.resource.data.eventId))))
-          && request.resource.data.spentOn is string
-          && request.resource.data.spentOn.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+        // What any expense must be, new or edited. Any member can record what any member paid
+        // (a friend often logs the bill for whoever paid it). Split equally between
+        // participants, or by their weights (computed the same way by every client,
+        // src/shared/money.ts), who must all be in the group.
+        function expenseOk(d) {
+          return d.keys().hasAll(['description', 'amount', 'paidBy', 'participants', 'spentOn', 'createdBy', 'createdAt'])
+            && d.keys().hasOnly(['description', 'amount', 'paidBy', 'participants', 'split', 'weights', 'spentOn', 'createdBy', 'createdAt', 'photos', 'reference', 'eventId', 'editedAt', 'editedBy', 'deletedAt', 'deletedBy'])
+            && photosOk(d.get('photos', []))
+            && (!('reference' in d) || text(d.reference, 1, 300))
+            && text(d.description, 1, 120)
+            && money(d.amount)
+            && d.paidBy is string
+            && d.paidBy in memberIds(groupId)
+            && d.participants is list
+            && d.participants.size() >= 1
+            && d.participants.size() <= 50
+            && d.participants.toSet().size() == d.participants.size()
+            && memberIds(groupId).hasAll(d.participants)
+            && splitOk(d)
+            // Optionally for one of this group's plans.
+            && (!('eventId' in d)
+              || (d.eventId is string
+                && exists(/databases/$(database)/documents/groups/$(groupId)/events/$(d.eventId))))
+            && d.spentOn is string
+            && d.spentOn.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+        }
 
-        allow update: if false;
-        allow delete: if isMember(groupId) && resource.data.createdBy == uid();
+        // Everyone it's about is still in the group: changing it would move money for someone
+        // who has left, and nobody could settle that with them.
+        function everyoneStillIn(d) {
+          return d.paidBy in memberIds(groupId) && memberIds(groupId).hasAll(d.participants);
+        }
+
+        function notDeleted(d) {
+          return !('deletedAt' in d) && !('deletedBy' in d);
+        }
+
+        // Fixing it: the same checks as a new one; who added it, when, and its photos stay.
+        function editing() {
+          let d = request.resource.data;
+          return notDeleted(resource.data) && notDeleted(d)
+            && expenseOk(d)
+            && d.createdBy == resource.data.createdBy
+            && d.createdAt == resource.data.createdAt
+            && d.get('photos', []) == resource.data.get('photos', [])
+            && d.editedAt == request.time
+            && d.editedBy == uid();
+        }
+
+        // Deleting it: only marked, saying who and when, so the group sees it and it can be
+        // brought back. Nothing else changes.
+        function deleting() {
+          let d = request.resource.data;
+          return notDeleted(resource.data)
+            && d.diff(resource.data).affectedKeys().hasOnly(['deletedAt', 'deletedBy'])
+            && d.deletedAt == request.time
+            && d.deletedBy == uid()
+            && everyoneStillIn(resource.data);
+        }
+
+        // Bringing it back, as it was; it then counts as edited by whoever did.
+        function restoring() {
+          let d = request.resource.data;
+          return 'deletedAt' in resource.data
+            && notDeleted(d)
+            && d.diff(resource.data).affectedKeys()
+              .hasOnly(['deletedAt', 'deletedBy', 'editedAt', 'editedBy'])
+            && d.editedAt == request.time
+            && d.editedBy == uid()
+            && everyoneStillIn(resource.data);
+        }
+
+        allow create: if isMember(groupId)
+          && expenseOk(request.resource.data)
+          && notDeleted(request.resource.data)
+          && !('editedAt' in request.resource.data)
+          && !('editedBy' in request.resource.data)
+          && request.resource.data.createdBy == uid()
+          && request.resource.data.createdAt == request.time;
+
+        // Whoever added it, or the person it says paid (if they didn't, or it's wrong), can fix,
+        // delete or bring it back.
+        allow update: if isMember(groupId)
+          && (resource.data.createdBy == uid() || resource.data.paidBy == uid())
+          && (editing() || deleting() || restoring());
+
+        // Never erased: a deleted expense stays, marked, with its photos.
+        allow delete: if false;
       }
 
       match /payments/{paymentId} {
@@ -374,6 +525,30 @@ service cloud.firestore {
 
         allow update: if false;
         allow delete: if isMember(groupId) && resource.data.createdBy == uid();
+      }
+
+      // Running balances and the latest change, kept by the functions (functions/src/index.ts).
+      match /summary/{docId} {
+        allow read: if isMember(groupId);
+        allow write: if false;
+      }
+
+      // Reminder emails sent about each debt, so the person owed sees "Reminded 2 days ago".
+      // Sent and recorded by the functions only, which check the debt and how often.
+      match /reminders/{pairId} {
+        allow read: if isMember(groupId);
+        allow write: if false;
+      }
+
+      // Your own switch for weekly reminder emails to whoever owes you in this group.
+      match /autoReminders/{memberId} {
+        allow read: if isMember(groupId) && memberId == uid();
+        allow create, update: if isMember(groupId)
+          && memberId == uid()
+          && request.resource.data.keys().hasOnly(['on', 'updatedAt'])
+          && request.resource.data.on is bool
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if false;
       }
 
       match /settlements/{settlementId} {

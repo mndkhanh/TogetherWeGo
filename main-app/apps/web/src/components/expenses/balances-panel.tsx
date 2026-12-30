@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
 import { money, useBalances } from "@/lib/expenses"
+import { StoolsPutAway } from "@/components/stools"
 import { cn } from "@/lib/utils"
 
 function headline(
@@ -23,7 +24,7 @@ function headline(
   if (mine > 0) {
     return {
       title: t("balances.owed", { amount: money(mine, balances.currency) }),
-      tone: "text-primary",
+      tone: "text-positive",
     }
   }
   if (mine < 0) {
@@ -96,7 +97,11 @@ export function BalancesPanel({
         <CardContent className="flex flex-col gap-3">
           <h3 className="text-sm font-medium">{t("balances.suggested")}</h3>
           {data.transfers.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t("balances.nobodyOwes")}</p>
+            <div className="flex items-center gap-4">
+              {/* Spending happened and everyone is square: the stools get stacked away. */}
+              {data.totalSpent > 0 && <StoolsPutAway />}
+              <p className="text-sm text-muted-foreground">{t("balances.nobodyOwes")}</p>
+            </div>
           ) : (
             <ul className="flex flex-col divide-y rounded-lg border">
               {[...mine, ...others].map((transfer) => {
@@ -166,7 +171,7 @@ export function BalancesPanel({
                   <span
                     className={cn(
                       "tabular-nums",
-                      member.net > 0 && "text-primary",
+                      member.net > 0 && "text-positive",
                       member.net < 0 && "text-destructive",
                       member.net === 0 && "text-muted-foreground"
                     )}
