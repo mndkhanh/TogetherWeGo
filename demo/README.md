@@ -61,13 +61,22 @@ again**). From the app you can only mark drafts added or dismissed, and delete a
 aren't kept: a message just notes how many were sent.
 
 - **Who can use it:** only people with an `aiAccess/{uid}` document. The rules let you read your own
-  and nobody can write one from the app, so turn it on with the admin script:
+  and nobody can write one from the app. Admins turn it on and off on the **AI access** page
+  (account menu, `/settings/ai-access`): type someone's email to turn it on, see everyone who has
+  it with today's question count, and turn it off. The page calls the `listAiAccess` and
+  `setAiAccess` functions ([`functions/src/admin.ts`](functions/src/admin.ts)), which refuse
+  anyone without an `admins/{uid}` document. The person must have signed in once.
+
+  **Admins** are added by hand: in the Firebase console, create `admins/<their uid>` with a
+  `grantedAt` timestamp (the uid is under Authentication), or use the script below with `--admin`.
+  The script can also grant AI access directly:
 
   ```bash
   pnpm ai:access --emulator someone@example.com          # local emulators
   pnpm ai:access --project <project-id> someone@example.com
   pnpm ai:access --project <project-id> --list           # who has it
   pnpm ai:access --project <project-id> --revoke someone@example.com
+  pnpm ai:access --project <project-id> --admin someone@example.com   # make them an admin
   ```
 
   (For a real project the script uses your Application Default Credentials:
@@ -172,6 +181,7 @@ pnpm build
 | `src/shared/`                               | Bank list and payment codes, used by the app and the functions (copied from main-app) |
 | `functions/src/index.ts`                    | Cloud Functions: bank accounts, payments, SePay key and webhook                       |
 | `functions/src/assistant.ts`                | The `assistant` function: the AI assistant and its tools                              |
+| `functions/src/admin.ts`                    | The AI access page's functions, for admins                                            |
 | `functions/scripts/ai-access.mjs`           | Turn the AI assistant on or off for someone (`pnpm ai:access`)                        |
 | `scripts/sepay-simulate.mjs`                | Pretend to be SePay locally                                                           |
 | `src/pages`, `src/components`               | Screens                                                                               |

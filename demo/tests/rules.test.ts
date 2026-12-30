@@ -692,6 +692,20 @@ describe("AI access", () => {
   })
 })
 
+describe("admins", () => {
+  it("you can read only your own admin record, and nobody writes one", async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), "admins/an"), { grantedAt: Timestamp.now() }),
+    )
+    await assertSucceeds(getDoc(doc(as("an"), "admins/an")))
+    await assertSucceeds(getDoc(doc(as("binh"), "admins/binh")))
+    await assertFails(getDoc(doc(as("binh"), "admins/an")))
+    await assertFails(getDocs(collection(as("an"), "admins")))
+    await assertFails(setDoc(doc(as("binh"), "admins/binh"), { grantedAt: serverTimestamp() }))
+    await assertFails(deleteDoc(doc(as("an"), "admins/an")))
+  })
+})
+
 describe("assistant chats", () => {
   const draft = {
     type: "expense",

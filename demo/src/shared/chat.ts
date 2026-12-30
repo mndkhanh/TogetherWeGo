@@ -138,6 +138,18 @@ export function historyText(m: Pick<ChatDoc, "text" | "photos" | "drafts" | "dra
   return parts.filter(Boolean).join("\n")
 }
 
+/** Someone with AI access, as the AI access page lists them (functions/src/admin.ts). */
+export interface AiAccessPerson {
+  uid: string
+  email: string | null
+  name: string | null
+  /** Milliseconds since 1970. */
+  grantedAt: number | null
+  lastUsedAt: number | null
+  /** Questions asked today, Vietnam time. */
+  today: number
+}
+
 export function todayInVietnam(now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(now)
 }

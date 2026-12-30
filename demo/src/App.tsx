@@ -5,6 +5,7 @@ import {
   Landmark,
   LogOut,
   Menu,
+  ShieldCheck,
   Sparkles,
   UserRound,
   Wallet,
@@ -17,6 +18,7 @@ import { BrowserRouter, Link, Navigate, Outlet, Route, Routes, useLocation } fro
 import { NotificationBell } from "@/components/notification-bell"
 import { StoolMark } from "@/components/stool"
 import { Avatar, cx, Loading } from "@/components/ui"
+import { useIsAdmin } from "@/lib/admin"
 import { useAiAccess } from "@/lib/assistant"
 import { AuthProvider, signOut, useAuth, useUser } from "@/lib/auth"
 import { useMe } from "@/lib/me"
@@ -31,6 +33,7 @@ const page = <K extends string>(
   name: K,
 ) => React.lazy(async () => ({ default: (await load())[name] as React.ComponentType }))
 
+const AiAccessPage = page(() => import("@/pages/ai-access"), "AiAccessPage")
 const ActivityPage = page(() => import("@/pages/activity"), "ActivityPage")
 const GroupPage = page(() => import("@/pages/group"), "GroupPage")
 const GroupsPage = page(() => import("@/pages/groups"), "GroupsPage")
@@ -72,6 +75,7 @@ export function App() {
             <Route path="/join/:groupId/:code" element={<JoinPage />} />
             <Route path="/settings/payments" element={<PaymentSettingsPage />} />
             <Route path="/settings/profile" element={<ProfilePage />} />
+            <Route path="/settings/ai-access" element={<AiAccessPage />} />
             <Route path="/help/sepay" element={<SepayGuidePage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
@@ -490,7 +494,9 @@ function AccountMenu({ settingUp, compact }: { settingUp: boolean; compact: bool
 
   const item =
     "flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium text-ink hover:bg-brand-soft focus-visible:bg-brand-soft focus-visible:outline-none"
-  const here = pathname.startsWith("/settings/profile")
+  const here =
+    pathname.startsWith("/settings/profile") || pathname.startsWith("/settings/ai-access")
+  const admin = useIsAdmin(user.uid)
 
   return (
     <div ref={box} className="relative">
@@ -547,6 +553,17 @@ function AccountMenu({ settingUp, compact }: { settingUp: boolean; compact: bool
             >
               <UserRound className="size-4 text-muted" aria-hidden />
               Your profile
+            </Link>
+          )}
+          {!settingUp && admin && (
+            <Link
+              role="menuitem"
+              to="/settings/ai-access"
+              onClick={() => setOpen(false)}
+              className={item}
+            >
+              <ShieldCheck className="size-4 text-muted" aria-hidden />
+              AI access
             </Link>
           )}
           <button role="menuitem" type="button" onClick={() => void signOut()} className={item}>

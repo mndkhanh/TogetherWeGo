@@ -7,6 +7,9 @@
  *   pnpm ai:access --emulator --list                        who has it
  *   pnpm ai:access --project <id> someone@example.com       on a real project (needs
  *                                                           `gcloud auth application-default login`)
+ *   pnpm ai:access --emulator --admin someone@example.com   make them an admin: they get the AI
+ *                                                           access page (admins/{uid}) to do this
+ *                                                           in the app
  *
  * It lives under functions/ so it can use firebase-admin from there.
  */
@@ -31,6 +34,7 @@ const option = (name) => {
 const emulator = flag("--emulator")
 const revoke = flag("--revoke")
 const list = flag("--list")
+const makeAdmin = flag("--admin")
 let projectId = option("--project")
 const email = args[0]
 
@@ -40,7 +44,9 @@ if (emulator) {
   projectId ??= "demo-togetherwego"
 }
 if (!projectId || (!list && !email)) {
-  console.error("Usage: pnpm ai:access (--emulator | --project <id>) [--revoke] <email> | --list")
+  console.error(
+    "Usage: pnpm ai:access (--emulator | --project <id>) [--revoke] [--admin] <email> | --list",
+  )
   process.exit(2)
 }
 
@@ -59,10 +65,25 @@ if (list) {
   process.exit(0)
 }
 
-const user = await auth.getUserByEmail(email).catch(() => null)
+const user = await auth.getUserByEmail(email).catch((error) => {
+  if (error?.code === "auth/user-not-found") return null
+  console.error(error?.message ?? error)
+  process.exit(1)
+})
 if (!user) {
   console.error(`No account with the email ${email}.`)
   process.exit(1)
+}
+if (makeAdmin) {
+  const admin = db.doc(`admins/${user.uid}`)
+  if (revoke) await admin.delete()
+  else await admin.set({ grantedAt: FieldValue.serverTimestamp() }, { merge: true })
+  console.log(
+    revoke
+      ? `${email} is no longer an admin.`
+      : `${email} is an admin: AI access is in their account menu.`,
+  )
+  process.exit(0)
 }
 const ref = db.doc(`aiAccess/${user.uid}`)
 if (revoke) {

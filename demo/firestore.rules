@@ -24,6 +24,7 @@ rules_version = '2';
 //       messages/{id}                       role, text, photos?, drafts?, draftState?, createdAt (the assistant
 //                                           function writes them; you read, mark drafts, delete a chat)
 //   aiAccess/{uid}                          grantedAt, day, count: may use the AI assistant (functions only)
+//   admins/{uid}                            grantedAt: may turn AI access on and off (added by hand)
 //   paymentAccounts/{uid}                   your bank account and SePay key hash
 //   paymentCodes/{code}, sepayTransfers/…   server only
 //
@@ -256,9 +257,17 @@ service cloud.firestore {
       }
     }
 
-    // Who may use the AI assistant. Granted by hand (`pnpm ai:access`); the assistant function
-    // keeps the daily count here. You can read yours, so the app knows whether to offer it.
+    // Who may use the AI assistant. Granted on the AI access page or with `pnpm ai:access`; the
+    // assistant function keeps the daily count here. You can read yours, so the app knows whether
+    // to offer it.
     match /aiAccess/{userId} {
+      allow get: if signedIn() && userId == uid();
+      allow list, write: if false;
+    }
+
+    // Who may manage AI access (the AI access page, through functions/src/admin.ts). Added by hand
+    // in the Firebase console or with `pnpm ai:access --admin`. You can read yours.
+    match /admins/{userId} {
       allow get: if signedIn() && userId == uid();
       allow list, write: if false;
     }
