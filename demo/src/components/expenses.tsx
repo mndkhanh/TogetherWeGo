@@ -56,7 +56,7 @@ import {
   type SplitKind,
 } from "@/lib/money"
 import { useConfirmedSettlements, usePendingSettlements } from "@/lib/payments"
-import { expensePhotoUrl, MAX_PHOTOS, PhotoError } from "@/lib/photos"
+import { expensePhotoUrl, expenseThumbUrl, MAX_PHOTOS, PhotoError } from "@/lib/photos"
 
 function shortDate(d: Date): string {
   return d.toLocaleDateString(undefined, { day: "numeric", month: "short" })
@@ -1227,14 +1227,22 @@ function Reference({ text }: { text: string }) {
   )
 }
 
-/** Thumbnails of an expense's photos; each opens full size in a new tab. */
+/** Thumbnails of an expense's photos; each opens at full resolution in a new tab. */
 function ExpensePhotos({ groupId, expense }: { groupId: string; expense: Expense }) {
-  const [urls, setUrls] = React.useState<(string | null)[] | null>(null)
+  const [urls, setUrls] = React.useState<({ thumb: string; full: string } | null)[] | null>(null)
 
   React.useEffect(() => {
     let cancelled = false
     void Promise.all(
-      expense.photos.map((name) => expensePhotoUrl(groupId, expense.id, name).catch(() => null)),
+      expense.photos.map((name) =>
+        Promise.all([
+          expenseThumbUrl(groupId, expense.id, name),
+          expensePhotoUrl(groupId, expense.id, name),
+        ]).then(
+          ([thumb, full]) => ({ thumb, full }),
+          () => null,
+        ),
+      ),
     ).then((found) => !cancelled && setUrls(found))
     return () => {
       cancelled = true
@@ -1248,9 +1256,9 @@ function ExpensePhotos({ groupId, expense }: { groupId: string; expense: Expense
         return (
           <li key={name}>
             {url ? (
-              <a href={url} target="_blank" rel="noopener noreferrer">
+              <a href={url.full} target="_blank" rel="noopener noreferrer">
                 <img
-                  src={url}
+                  src={url.thumb}
                   alt={`Photo ${i + 1} of ${expense.description}`}
                   loading="lazy"
                   className="size-12 rounded-md object-cover ring-1 ring-line hover:ring-brand"

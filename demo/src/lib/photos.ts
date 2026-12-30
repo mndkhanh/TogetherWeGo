@@ -4,7 +4,21 @@ const sdk = () => import("@/lib/storage")
 /** At most this many photos on one expense (firestore.rules and storage.rules agree). */
 export const MAX_PHOTOS = 4
 
+/** What the AI assistant reads: sharp enough for a receipt, a few hundred KB. */
 const LONGEST_SIDE = 1600
+/**
+ * A saved expense photo at full resolution, for when it's opened. Most phone photos (12 MP,
+ * 4032 px) are kept at their own size; bigger ones come down to this, the largest picture
+ * Safari on an iPhone can draw.
+ */
+const FULL_SIDE = 4096
+/** The small copy the expense list shows (48 px squares, sharp on a 3x screen). */
+const THUMB_SIDE = 320
+/**
+ * Saved photos never change (a new photo gets a new name), so browsers may keep them for a year
+ * instead of asking Storage again each time.
+ */
+const CACHE_FOREVER = "private, max-age=31536000, immutable"
 
 /** A photo the browser can't open (a HEIC on some desktops, a broken file). Its message is for people. */
 export class PhotoError extends Error {}
@@ -20,25 +34,41 @@ async function open(file: File) {
   })
 }
 
-/** Draws part of a picture onto a canvas of the given size, as a JPEG (drops metadata like location). */
+/**
+ * Draws part of a picture onto a canvas of the given size, as a JPEG (drops metadata like
+ * location). Leaves the bitmap open: the caller may draw it again at another size.
+ */
 function toJpeg(
   bitmap: ImageBitmap,
   crop: { x: number; y: number; w: number; h: number },
   size: { w: number; h: number },
   name: string,
+  quality = 0.82,
 ): Promise<Blob> {
   const canvas = document.createElement("canvas")
   canvas.width = size.w
   canvas.height = size.h
   canvas.getContext("2d")?.drawImage(bitmap, crop.x, crop.y, crop.w, crop.h, 0, 0, size.w, size.h)
-  bitmap.close()
   return new Promise((resolve, reject) =>
     canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new PhotoError(`Couldn't open “${name}”.`))),
+      (blob) => {
+        // Frees the canvas's memory now rather than whenever it's collected (a 4096 px one is 64 MB).
+        canvas.width = canvas.height = 0
+        if (blob) resolve(blob)
+        else reject(new PhotoError(`Couldn't open “${name}”.`))
+      },
       "image/jpeg",
-      0.82,
+      quality,
     ),
   )
+}
+
+/** The whole picture, at most `longest` px on its longest side (never enlarged). */
+function scaled(bitmap: ImageBitmap, longest: number, name: string, quality?: number) {
+  const { width: w, height: h } = bitmap
+  const scale = Math.min(1, longest / Math.max(w, h))
+  const size = { w: Math.max(1, Math.round(w * scale)), h: Math.max(1, Math.round(h * scale)) }
+  return toJpeg(bitmap, { x: 0, y: 0, w, h }, size, name, quality)
 }
 
 /**
@@ -47,14 +77,31 @@ function toJpeg(
  */
 async function shrink(file: File): Promise<Blob> {
   const bitmap = await open(file)
-  const { width: w, height: h } = bitmap
-  const scale = Math.min(1, LONGEST_SIDE / Math.max(w, h))
-  return toJpeg(
-    bitmap,
-    { x: 0, y: 0, w, h },
-    { w: Math.round(w * scale), h: Math.round(h * scale) },
-    file.name,
-  )
+  try {
+    return await scaled(bitmap, LONGEST_SIDE, file.name)
+  } finally {
+    bitmap.close()
+  }
+}
+
+/**
+ * The two copies of an expense photo: full resolution (a few MB) for opening it, and a thumbnail
+ * (about 15 KB) for the list. Both are redrawn, so neither keeps where the photo was taken.
+ */
+async function expenseCopies(file: File): Promise<{ full: Blob; thumb: Blob }> {
+  const bitmap = await open(file)
+  try {
+    const full = await scaled(bitmap, FULL_SIDE, file.name, 0.9)
+    const thumb = await scaled(bitmap, THUMB_SIDE, file.name, 0.75)
+    return { full, thumb }
+  } finally {
+    bitmap.close()
+  }
+}
+
+/** The thumbnail saved next to an expense photo: photo-1.jpg → thumb-1.jpg. */
+export function thumbName(name: string): string {
+  return name.replace(/^photo-/, "thumb-")
 }
 
 /**
@@ -72,39 +119,82 @@ export async function photoForAssistant(file: File): Promise<string> {
   return btoa(binary)
 }
 
-/** Uploads the photos for an expense that's about to be saved. Returns their file names. */
+/**
+ * Uploads the photos for an expense that's about to be saved, each as photo-N.jpg (full
+ * resolution) with thumb-N.jpg beside it. Returns the photo names; the expense lists only those.
+ * One photo at a time: several full-resolution canvases at once can run a phone out of memory.
+ */
 export async function uploadExpensePhotos(
   groupId: string,
   expenseId: string,
   files: File[],
 ): Promise<string[]> {
-  return Promise.all(
-    files.slice(0, MAX_PHOTOS).map(async (file, i) => {
-      const name = `photo-${i + 1}.jpg`
-      const { uploadBytes } = await sdk()
-      await uploadBytes(await photoRef(groupId, expenseId, name), await shrink(file), {
-        contentType: "image/jpeg",
-      })
-      return name
-    }),
-  )
+  const { uploadBytes } = await sdk()
+  const names: string[] = []
+  const uploads: Promise<unknown>[] = []
+  for (const [i, file] of files.slice(0, MAX_PHOTOS).entries()) {
+    const name = `photo-${i + 1}.jpg`
+    const { full, thumb } = await expenseCopies(file)
+    const meta = { contentType: "image/jpeg", cacheControl: CACHE_FOREVER }
+    for (const [file, blob] of [
+      [name, full],
+      [thumbName(name), thumb],
+    ] as const) {
+      const upload = photoRef(groupId, expenseId, file).then((r) => uploadBytes(r, blob, meta))
+      // Seen by Promise.all below; this only stops an early failure being reported as unhandled
+      // while the next photo is still being drawn.
+      upload.catch(() => undefined)
+      uploads.push(upload)
+    }
+    names.push(name)
+  }
+  await Promise.all(uploads)
+  return names
 }
 
 export async function deleteExpensePhotos(groupId: string, expenseId: string, names: string[]) {
   const { deleteObject } = await sdk()
   return Promise.all(
-    names.map(async (name) =>
-      deleteObject(await photoRef(groupId, expenseId, name)).catch((e: { code?: string }) => {
-        // Already gone is fine.
-        if (e.code !== "storage/object-not-found") throw e
-      }),
-    ),
+    names
+      .flatMap((name) => [name, thumbName(name)])
+      .map(async (name) =>
+        deleteObject(await photoRef(groupId, expenseId, name)).catch((e: { code?: string }) => {
+          // Already gone is fine.
+          if (e.code !== "storage/object-not-found") throw e
+        }),
+      ),
   )
 }
 
-export async function expensePhotoUrl(groupId: string, expenseId: string, name: string) {
-  const { getDownloadURL } = await sdk()
-  return getDownloadURL(await photoRef(groupId, expenseId, name))
+/**
+ * Download links found so far, so a list that comes back (another tab, scrolling) doesn't ask
+ * Storage again. Failures aren't kept: the next look tries again.
+ */
+const links = new Map<string, Promise<string>>()
+
+function link(path: string): Promise<string> {
+  let found = links.get(path)
+  if (!found) {
+    found = sdk().then(({ getDownloadURL, ref, storage }) => getDownloadURL(ref(storage, path)))
+    found.catch(() => links.delete(path))
+    links.set(path, found)
+  }
+  return found
+}
+
+/** The link to an expense photo at full resolution. */
+export function expensePhotoUrl(groupId: string, expenseId: string, name: string) {
+  return link(`groups/${groupId}/expenses/${expenseId}/${name}`)
+}
+
+/**
+ * The link to its thumbnail. Photos saved before thumbnails existed have none (and are only
+ * 1600 px): those show the photo itself.
+ */
+export function expenseThumbUrl(groupId: string, expenseId: string, name: string) {
+  return link(`groups/${groupId}/expenses/${expenseId}/${thumbName(name)}`).catch(() =>
+    expensePhotoUrl(groupId, expenseId, name),
+  )
 }
 
 // ---------- Profile photos ----------
@@ -130,7 +220,11 @@ export async function squareAvatar(file: File, crop?: Crop): Promise<Blob> {
   const x = Math.min(bitmap.width - side, Math.max(0, crop?.x ?? (bitmap.width - side) / 2))
   const y = Math.min(bitmap.height - side, Math.max(0, crop?.y ?? (bitmap.height - side) / 2))
   const out = Math.round(Math.min(AVATAR_SIDE, side))
-  return toJpeg(bitmap, { x, y, w: side, h: side }, { w: out, h: out }, file.name)
+  try {
+    return await toJpeg(bitmap, { x, y, w: side, h: side }, { w: out, h: out }, file.name)
+  } finally {
+    bitmap.close()
+  }
 }
 
 /**
@@ -141,7 +235,10 @@ export async function uploadAvatar(uid: string, file: File, crop?: Crop): Promis
   const name = `avatar-${Date.now().toString(36)}.jpg`
   const { getDownloadURL, ref, storage, uploadBytes } = await sdk()
   const target = ref(storage, `avatars/${uid}/${name}`)
-  await uploadBytes(target, await squareAvatar(file, crop), { contentType: "image/jpeg" })
+  await uploadBytes(target, await squareAvatar(file, crop), {
+    contentType: "image/jpeg",
+    cacheControl: CACHE_FOREVER,
+  })
   return getDownloadURL(target)
 }
 

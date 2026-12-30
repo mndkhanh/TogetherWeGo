@@ -20,11 +20,12 @@ service firebase.storage {
     match /groups/{groupId}/expenses/{expenseId}/{file} {
       allow read: if member(groupId);
 
-      // Small images only (the app shrinks photos to well under this before uploading).
+      // Images only, of a sensible size: a photo at full resolution (the app redraws it at
+      // 4096 px at most, a few MB) or its thumbnail (thumb-N.jpg, about 15 KB).
       allow create: if member(groupId)
         && !firestore.exists(expensePath(groupId, expenseId))
         && file.matches('^[a-z0-9-]{1,40}[.](jpg|png|webp)$')
-        && request.resource.size < 3 * 1024 * 1024
+        && request.resource.size < (file.matches('^thumb-.*') ? 512 * 1024 : 12 * 1024 * 1024)
         && request.resource.contentType.matches('image/(jpeg|png|webp)');
 
       allow delete: if member(groupId)

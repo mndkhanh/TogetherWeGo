@@ -72,7 +72,16 @@ describe("expense photos", () => {
     await assertFails(upload("binh", { type: "image/svg+xml", name: "photo-1.png" }))
     await assertFails(upload("binh", { name: "../../evil.jpg" }))
     await assertFails(upload("binh", { name: "photo.exe" }))
-    await assertFails(upload("binh", { bytes: new Uint8Array(3 * 1024 * 1024 + 1) }))
+    await assertFails(upload("binh", { bytes: new Uint8Array(12 * 1024 * 1024 + 1) }))
+    await assertFails(
+      upload("binh", { name: "thumb-1.jpg", bytes: new Uint8Array(512 * 1024 + 1) }),
+    )
+  })
+
+  it("takes a full-resolution photo of a few MB, and its small thumbnail", async () => {
+    await assertSucceeds(upload("binh", { bytes: new Uint8Array(6 * 1024 * 1024) }))
+    await assertSucceeds(upload("binh", { name: "thumb-1.jpg", bytes: new Uint8Array(20 * 1024) }))
+    await assertSucceeds(getBytes(photo("an", "e1", "thumb-1.jpg")))
   })
 
   it("can't add or swap photos once the expense is saved; its creator removes them", async () => {
