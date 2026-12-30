@@ -22,6 +22,8 @@ export type NotificationKind =
   | "reminder"
   | "paid"
   | "payment-removed"
+  /** The assistant's note on last month (insights.ts); groupId is "", it opens My money. */
+  | "insight"
 
 export interface Notice {
   kind: NotificationKind

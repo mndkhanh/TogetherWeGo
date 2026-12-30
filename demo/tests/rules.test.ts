@@ -706,6 +706,64 @@ describe("admins", () => {
   })
 })
 
+describe("budgets", () => {
+  const ref = (db: Firestore, uid = "an", id = "monthly") => doc(db, `users/${uid}/budgets/${id}`)
+
+  it("you set your own monthly budgets, in whole dong, and nobody else sees them", async () => {
+    await assertSucceeds(
+      setDoc(ref(as("an")), { food: 2_000_000, total: 9_000_000, updatedAt: serverTimestamp() }),
+    )
+    await assertSucceeds(getDoc(ref(as("an"))))
+    await assertSucceeds(setDoc(ref(as("an")), { groups: 500_000, updatedAt: serverTimestamp() }))
+    await assertSucceeds(setDoc(ref(as("an")), { updatedAt: serverTimestamp() }))
+    await assertFails(getDoc(ref(as("binh"))))
+    await assertFails(setDoc(ref(as("binh")), { food: 1, updatedAt: serverTimestamp() }))
+    await assertSucceeds(deleteDoc(ref(as("an"))))
+  })
+
+  it("only known budgets, positive whole amounts, one document", async () => {
+    const save = (data: Record<string, unknown>, id?: string) =>
+      setDoc(ref(as("an"), "an", id), { updatedAt: serverTimestamp(), ...data })
+    await assertFails(save({ rent: 3_000_000 }))
+    await assertFails(save({ food: 0 }))
+    await assertFails(save({ food: -5 }))
+    await assertFails(save({ food: 1.5 }))
+    await assertFails(save({ food: "2m" }))
+    await assertFails(save({ total: 20_000_000_000 }))
+    await assertFails(save({ food: 100 }, "yearly"))
+    await assertFails(setDoc(ref(as("an")), { food: 100, updatedAt: Timestamp.now() }))
+  })
+})
+
+describe("the assistant's monthly notes", () => {
+  const ref = (db: Firestore, uid = "an") => doc(db, `users/${uid}/insights/2026-11`)
+  const seedNote = () =>
+    env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), "users/an/insights/2026-11"), {
+        month: "2026-11",
+        text: "You spent 30% more on food than in October.",
+        createdAt: Timestamp.now(),
+      }),
+    )
+
+  it("you read your own and can hide it; nothing else changes", async () => {
+    await seedNote()
+    await assertSucceeds(getDoc(ref(as("an"))))
+    await assertFails(getDoc(ref(as("binh"), "an")))
+    await assertFails(updateDoc(ref(as("an")), { text: "You're doing great." }))
+    await assertFails(updateDoc(ref(as("an")), { hiddenAt: Timestamp.now() }))
+    await assertFails(updateDoc(ref(as("binh"), "an"), { hiddenAt: serverTimestamp() }))
+    await assertSucceeds(updateDoc(ref(as("an")), { hiddenAt: serverTimestamp() }))
+    await assertFails(deleteDoc(ref(as("an"))))
+  })
+
+  it("only the functions write them", async () => {
+    await assertFails(
+      setDoc(ref(as("an")), { month: "2026-11", text: "Hi", createdAt: serverTimestamp() }),
+    )
+  })
+})
+
 describe("assistant chats", () => {
   const draft = {
     type: "expense",

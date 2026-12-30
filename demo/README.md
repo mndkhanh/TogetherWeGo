@@ -95,7 +95,36 @@ aren't kept: a message just notes how many were sent.
 **My money** (header link) is only ever visible to you: entries live in `users/{uid}/entries`, which
 the rules keep to their owner. Add money in (pay, gifts…) and money out (rent, food…) by category.
 For each month it shows money in, money out (yours plus your share of group expenses), what's left
-over, the last six months, where the money went, and what each group owes you or you owe it.
+over, the last six months, where the money went, and what each group owes you or you owe it. Your
+entries show 15 a page.
+
+**Budgets** (the **Budgets** button on "Where it went"): a monthly limit for all money out, for your
+share in groups, or for any money-out category, kept in `users/{uid}/budgets/monthly` (only you).
+Each budget shows as a bar that fills to the limit, green, then amber from 80%, then red when it's
+gone over, with the same in words ("82% of 2.000.000 ₫, 360.000 ₫ left", "Over the … budget by
+…"). Group expenses have no category, so they count toward "Your share in groups" and "All money
+out", not toward food or travel. The assistant's `get_my_money` tool reports them too.
+
+**The month's note** (for people with AI access): at 8:00 on the 1st (Vietnam time),
+`monthlyInsights` ([`functions/src/insights.ts`](functions/src/insights.ts)) writes each of them
+one or two sentences about the month that ended, such as "You spent 30% more on food than in
+October, mostly group dinners in Đà Lạt trip.", and sends a bell notification. The numbers are
+worked out in code (`monthFacts` in [`src/shared/insight.ts`](src/shared/insight.ts): each
+category against the month before, the biggest group expenses and own spending, budgets); the
+model only picks what's worth saying and words it. It shows at the top of My money until you hide
+it, and is stored at `users/{uid}/insights/{YYYY-MM}` (you can read it and hide it, nothing else).
+Someone who gets AI access mid-month has theirs written when they first open My money
+(`monthInsight`, one of their 60 questions that day). Locally, call `runInsightsNow` to try the
+1st-of-the-month run.
+
+## Long lists
+
+Group expenses, group payments, Activity and your My money entries show a page at a time with page
+numbers below (30 a page; 15 for entries). Group expenses and payments get their page count from a
+Firestore count query; Activity merges six queries, so its pages run to what's loaded plus one more
+while there's more. A search over group expenses looks through the latest 300 and splits the
+matches into pages. Firestore has no "skip N" for the web, so page N loads the first N pages (kept
+loaded, so going back doesn't load again).
 
 ## Bank transfers and SePay
 
@@ -182,6 +211,8 @@ pnpm build
 | `functions/src/index.ts`                    | Cloud Functions: bank accounts, payments, SePay key and webhook                       |
 | `functions/src/assistant.ts`                | The `assistant` function: the AI assistant and its tools                              |
 | `functions/src/admin.ts`                    | The AI access page's functions, for admins                                            |
+| `functions/src/insights.ts`                 | The assistant's note on each month, on the 1st and on request                         |
+| `functions/src/money-data.ts`               | Reads someone's My money and budgets, for the assistant and the notes                 |
 | `functions/scripts/ai-access.mjs`           | Turn the AI assistant on or off for someone (`pnpm ai:access`)                        |
 | `scripts/sepay-simulate.mjs`                | Pretend to be SePay locally                                                           |
 | `src/pages`, `src/components`               | Screens                                                                               |

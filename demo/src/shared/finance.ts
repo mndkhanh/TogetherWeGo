@@ -166,3 +166,63 @@ export function summarize(
     shareByGroup,
   }
 }
+
+// ---------- Budgets ----------
+
+/**
+ * What a monthly budget can be set for: a money-out category, your share of group spending
+ * (group expenses have no category), or everything going out. Same list as firestore.rules
+ * (budgetsOk).
+ */
+export const BUDGET_KEYS = [...CATEGORIES.out, "groups", "total"] as const
+export type BudgetKey = (typeof BUDGET_KEYS)[number]
+/** Monthly limits in dong (users/{uid}/budgets/monthly); a key that's missing has none. */
+export type Budgets = Partial<Record<BudgetKey, number>>
+/** The most a budget can be. */
+export const MAX_BUDGET = 10_000_000_000
+/** From this share of a budget on, it's "nearly used up". */
+export const NEAR_BUDGET = 0.8
+
+export function budgetLabel(key: string): string {
+  if (key === "total") return "All money out"
+  if (key === "groups") return "Your share in groups"
+  return CATEGORY_LABELS.out[key] ?? key
+}
+
+export interface BudgetStatus {
+  key: BudgetKey
+  budget: number
+  spent: number
+  /** Budget minus spent; negative when over. */
+  left: number
+  /** spent / budget: 1 is exactly used up. */
+  used: number
+  state: "ok" | "near" | "over"
+}
+
+/** How far each budget you set is used up in the summary's month. Total first, then by `BUDGET_KEYS`. */
+export function budgetStatus(summary: FinanceSummary, budgets: Budgets): BudgetStatus[] {
+  const spentOn = (key: BudgetKey) =>
+    key === "total"
+      ? summary.totalSpent
+      : key === "groups"
+        ? summary.groupShare
+        : (summary.spending.find((s) => s.category === key)?.amount ?? 0)
+  const order: BudgetKey[] = ["total", ...BUDGET_KEYS.filter((k) => k !== "total")]
+  return order.flatMap((key) => {
+    const budget = budgets[key]
+    if (!budget || budget <= 0) return []
+    const spent = spentOn(key)
+    const used = spent / budget
+    return [
+      {
+        key,
+        budget,
+        spent,
+        left: budget - spent,
+        used,
+        state: spent > budget ? "over" : used >= NEAR_BUDGET ? "near" : "ok",
+      },
+    ]
+  })
+}

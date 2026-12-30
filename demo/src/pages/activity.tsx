@@ -11,7 +11,16 @@ import { ArrowDownLeft, ArrowUpRight, Receipt } from "lucide-react"
 import * as React from "react"
 import { Link } from "react-router"
 
-import { cx, Empty, ErrorText, Loading, Panel, ShowOlder } from "@/components/ui"
+import {
+  cx,
+  Empty,
+  ErrorText,
+  Loading,
+  pageCount,
+  Pagination,
+  Panel,
+  scrollToTop,
+} from "@/components/ui"
 import { useUser } from "@/lib/auth"
 import { db } from "@/lib/firebase"
 import {
@@ -20,6 +29,7 @@ import {
   toExpense,
   toPayment,
   useBalances,
+  useKept,
   useLive,
   useMembers,
   useMyGroups,
@@ -55,8 +65,11 @@ interface Item {
 export function ActivityPage() {
   const user = useUser()
   const groups = useMyGroups(user.uid)
-  const [pages, setPages] = React.useState(1)
-  const feed = useMyEntries(user.uid, pages * PAGE_SIZE)
+  // The page shown, and the furthest opened (kept loaded, so going back doesn't load again).
+  const [page, setPage] = React.useState(1)
+  const [reach, setReach] = React.useState(1)
+  const feed = useMyEntries(user.uid, reach * PAGE_SIZE)
+  const top = React.useRef<HTMLDivElement>(null)
   const [byGroup, setByGroup] = React.useState<Record<string, GroupInfo | undefined>>({})
   const [filter, setFilter] = React.useState("all")
 
@@ -73,6 +86,17 @@ export function ActivityPage() {
   const shown = groups.data.filter((g) => filter === "all" || g.id === filter)
   const loading = !feed.data || shown.some((g) => byGroup[g.id] === undefined)
   const items = loading ? [] : toItems(feed.data ?? [], shown, byGroup, user.uid)
+  // How many there are in all isn't known (it's six queries merged), so the pages run to what's
+  // loaded, plus one more while there's more.
+  const known = pageCount(items.length, PAGE_SIZE)
+  const pages = feed.more ? Math.max(known, reach) + 1 : known
+  const current = Math.min(page, pages)
+  const pageItems = items.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE)
+  const goTo = (p: number) => {
+    setPage(p)
+    setReach((r) => Math.max(r, p))
+    scrollToTop(top.current)
+  }
   // Your share of everything spent, from each group's running totals (not just what's shown).
   const myShare = shown.reduce((sum, g) => sum + (byGroup[g.id]?.spent ?? 0), 0)
 
@@ -93,7 +117,10 @@ export function ActivityPage() {
           <select
             aria-label="Group"
             value={filter}
-            onChange={(e) => setFilter(e.target.value)}
+            onChange={(e) => {
+              setFilter(e.target.value)
+              setPage(1)
+            }}
             className="h-9 rounded-lg bg-surface px-3 text-sm font-semibold ring-1 ring-line"
           >
             <option value="all">All groups</option>
@@ -119,8 +146,14 @@ export function ActivityPage() {
               Your share of spending:{" "}
               <span className="font-semibold text-ink tabular-nums">{formatVnd(myShare)}</span>
             </p>
-            <Timeline items={items} showGroup={filter === "all" && groups.data.length > 1} />
-            {feed.more && <ShowOlder onClick={() => setPages(pages + 1)} />}
+            <div ref={top} className="scroll-mt-6" />
+            {pageItems.length === 0 && feed.more ? (
+              // A later page, still on its way.
+              <Loading />
+            ) : (
+              <Timeline items={pageItems} showGroup={filter === "all" && groups.data.length > 1} />
+            )}
+            <Pagination page={current} pages={pages} onPage={goTo} label="Activity pages" />
           </>
         )}
       </Panel>
@@ -282,10 +315,13 @@ function useStreamPaths(
   constraints: QueryConstraint[],
   max: number,
 ) {
-  return useLive(
-    `${key}:${max}`,
-    () => query(collectionGroup(db, name), ...constraints, limit(max + 1)),
-    (id, d, path) => ({ id, d, path }),
+  return useKept(
+    key,
+    useLive(
+      `${key}:${max}`,
+      () => query(collectionGroup(db, name), ...constraints, limit(max + 1)),
+      (id, d, path) => ({ id, d, path }),
+    ),
   )
 }
 

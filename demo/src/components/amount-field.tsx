@@ -11,11 +11,14 @@ export function AmountField({
   value,
   onChange,
   className,
+  quiet = false,
 }: {
   label?: string
   value: string
   onChange: (value: string) => void
   className?: string
+  /** No hint while it's empty: for a form of many amounts that explains the shorthand once. */
+  quiet?: boolean
 }) {
   const amount = parseVnd(value)
   const typed = value.trim() !== ""
@@ -29,7 +32,9 @@ export function AmountField({
           ? `= ${formatVnd(amount)}`
           : typed
             ? "Not an amount yet. Try 250000, 250k or 1m."
-            : "250000, 250k or 1m (1.000.000 ₫)"
+            : quiet
+              ? undefined
+              : "250000, 250k or 1m (1.000.000 ₫)"
       }
     >
       <Input

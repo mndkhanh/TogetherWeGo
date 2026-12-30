@@ -13,7 +13,9 @@ import {
   Input,
   Loading,
   Panel,
-  ShowOlder,
+  pageCount,
+  Pagination,
+  scrollToTop,
   useAction,
 } from "@/components/ui"
 import { AmountField } from "@/components/amount-field"
@@ -24,6 +26,7 @@ import {
   deletePayment,
   PAGE_SIZE,
   useBalances,
+  usePaymentCount,
   usePayments,
   type Member,
   type Payment,
@@ -34,6 +37,7 @@ import {
   cancelSettlement,
   confirmSettlement,
   startSettlement,
+  useConfirmedCount,
   useConfirmedSettlements,
   usePendingSettlements,
   useSettlement,
@@ -46,10 +50,29 @@ import { MANUAL_COOLDOWN_MS, MIN_REMINDER, timeAgo } from "@/shared/reminders"
 
 export function BalancesTab({ groupId, members }: { groupId: string; members: Member[] }) {
   const user = useUser()
-  const [pages, setPages] = React.useState(1)
+  // The page shown, and the furthest opened (kept loaded, so going back doesn't load again).
+  const [page, setPage] = React.useState(1)
+  const [reach, setReach] = React.useState(1)
   const balances = useBalances(groupId)
-  const payments = usePayments(groupId, pages * PAGE_SIZE)
-  const confirmed = useConfirmedSettlements(groupId, pages * PAGE_SIZE)
+  // Both kinds of payment are merged into one history, newest first: page N needs the latest
+  // N pages of each.
+  const payments = usePayments(groupId, reach * PAGE_SIZE)
+  const confirmed = useConfirmedSettlements(groupId, reach * PAGE_SIZE)
+  const paymentCount = usePaymentCount(
+    groupId,
+    `${payments.data?.[0]?.id}:${payments.data?.length}`,
+  )
+  const confirmedCount = useConfirmedCount(
+    groupId,
+    `${confirmed.data?.[0]?.id}:${confirmed.data?.length}`,
+  )
+  const loaded = (payments.data?.length ?? 0) + (confirmed.data?.length ?? 0)
+  const historyPages = pageCount(
+    paymentCount !== undefined && confirmedCount !== undefined
+      ? paymentCount + confirmedCount
+      : loaded + (payments.more || confirmed.more ? 1 : 0),
+    PAGE_SIZE,
+  )
   const pending = usePendingSettlements(groupId)
   const [recording, setRecording] = React.useState<Transfer | null>(null)
   const [showing, setShowing] = React.useState<string | null>(null)
@@ -263,8 +286,12 @@ export function BalancesTab({ groupId, members }: { groupId: string; members: Me
           nameOf={nameOf}
           payments={payments.data}
           confirmed={confirmed.data}
-          more={payments.more || confirmed.more}
-          onMore={() => setPages(pages + 1)}
+          page={Math.min(page, historyPages)}
+          pages={historyPages}
+          onPage={(p) => {
+            setPage(p)
+            setReach((r) => Math.max(r, p))
+          }}
         />
       </div>
     </div>
@@ -466,17 +493,20 @@ function History({
   nameOf,
   payments,
   confirmed,
-  more,
-  onMore,
+  page,
+  pages,
+  onPage,
 }: {
   groupId: string
   nameOf: (uid: string) => string
   payments: Payment[]
   confirmed: Settlement[]
-  more: boolean
-  onMore: () => void
+  page: number
+  pages: number
+  onPage: (page: number) => void
 }) {
   const user = useUser()
+  const top = React.useRef<HTMLDivElement>(null)
   const remove = useAction()
   const { confirm, dialog } = useConfirm()
   const object = (uid: string) => (uid === user.uid ? "you" : nameOf(uid))
@@ -502,13 +532,19 @@ function History({
           : `Bank transfer ${s.code}`,
       deletable: null,
     })),
-  ].sort((a, b) => (b.at?.getTime() ?? Date.now()) - (a.at?.getTime() ?? Date.now()))
+  ]
+    .sort((a, b) => (b.at?.getTime() ?? Date.now()) - (a.at?.getTime() ?? Date.now()))
+    .slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
   return (
     <Panel title="Payments">
+      <div ref={top} className="scroll-mt-6" />
       {dialog}
       <ErrorText>{remove.error}</ErrorText>
-      {rows.length === 0 ? (
+      {rows.length === 0 && page > 1 ? (
+        // A later page, still on its way.
+        <Loading />
+      ) : rows.length === 0 ? (
         <Empty>No payments yet.</Empty>
       ) : (
         <ul className="-my-2 divide-y divide-line">
@@ -546,7 +582,15 @@ function History({
           ))}
         </ul>
       )}
-      {more && <ShowOlder onClick={onMore} />}
+      <Pagination
+        page={page}
+        pages={pages}
+        label="Payment pages"
+        onPage={(p) => {
+          onPage(p)
+          scrollToTop(top.current)
+        }}
+      />
     </Panel>
   )
 }

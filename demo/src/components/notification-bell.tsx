@@ -5,6 +5,7 @@ import {
   Pencil,
   Receipt,
   RotateCcw,
+  Sparkles,
   Trash2,
   Undo2,
   type LucideIcon,
@@ -25,6 +26,7 @@ const ICONS: Record<Notification["kind"], { icon: LucideIcon; tone: string }> = 
   reminder: { icon: BellRing, tone: "bg-owe/10 text-owe" },
   paid: { icon: CircleCheck, tone: "bg-owed/10 text-owed" },
   "payment-removed": { icon: Undo2, tone: "bg-canvas text-muted" },
+  insight: { icon: Sparkles, tone: "bg-marigold-soft text-ink" },
 }
 
 /**
@@ -65,7 +67,7 @@ export function NotificationBell({
   const go = (n: Notification) => {
     setOpen(false)
     if (!n.read) void markRead(user.uid, n.id).catch(() => undefined)
-    void navigate(`/g/${n.groupId}?tab=${n.tab}`)
+    void navigate(n.kind === "insight" ? "/money" : `/g/${n.groupId}?tab=${n.tab}`)
   }
 
   const row = variant === "row"

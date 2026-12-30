@@ -27,6 +27,8 @@ export interface Notification {
     | "reminder"
     | "paid"
     | "payment-removed"
+    /** The assistant's note on last month: opens My money. */
+    | "insight"
   groupId: string
   title: string
   body: string

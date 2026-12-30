@@ -20,6 +20,9 @@ rules_version = '2';
 //   users/{uid}                             name, altName?, photo: your profile (only you read it)
 //     notifications/{id}                    kind, groupId, by, title, body, tab, createdAt, readAt (the bell)
 //     entries/{id}                          kind, amount, category, note?, occurredOn, updatedAt: My money (only you)
+//     budgets/monthly                       food…, groups, total, updatedAt: My money budgets (only you)
+//     insights/{YYYY-MM}                    text, month, createdAt, hiddenAt?: the assistant's note on a month
+//                                           (functions write it; you read and hide it)
 //     chats/{chatId}                        title, createdAt, updatedAt: your chats with the AI assistant
 //       messages/{id}                       role, text, photos?, drafts?, draftState?, createdAt (the assistant
 //                                           function writes them; you read, mark drafts, delete a chat)
@@ -235,6 +238,38 @@ service cloud.firestore {
     match /users/{userId}/entries/{entryId} {
       allow read, delete: if signedIn() && userId == uid();
       allow create, update: if signedIn() && userId == uid() && entryOk(request.resource.data);
+    }
+
+    // My money budgets: one document of monthly limits in dong, a field per money-out category,
+    // "groups" (your share of group spending) and "total". Keys match BUDGET_KEYS in
+    // src/shared/finance.ts; a missing field means no budget.
+    function budgetOk(data, key) {
+      return !(key in data) || money(data[key]);
+    }
+    function budgetsOk(data) {
+      return data.keys().hasOnly(['food', 'transport', 'home', 'bills', 'shopping', 'health', 'fun',
+          'travel', 'other', 'groups', 'total', 'updatedAt'])
+        && budgetOk(data, 'food') && budgetOk(data, 'transport') && budgetOk(data, 'home')
+        && budgetOk(data, 'bills') && budgetOk(data, 'shopping') && budgetOk(data, 'health')
+        && budgetOk(data, 'fun') && budgetOk(data, 'travel') && budgetOk(data, 'other')
+        && budgetOk(data, 'groups') && budgetOk(data, 'total')
+        && data.updatedAt == request.time;
+    }
+
+    match /users/{userId}/budgets/{budgetId} {
+      allow read, delete: if signedIn() && userId == uid();
+      allow create, update: if signedIn() && userId == uid() && budgetId == 'monthly'
+        && budgetsOk(request.resource.data);
+    }
+
+    // The assistant's note on each finished month (functions/src/insights.ts writes it). You read
+    // it and can hide it; nothing else changes.
+    match /users/{userId}/insights/{month} {
+      allow read: if signedIn() && userId == uid();
+      allow update: if signedIn() && userId == uid()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hiddenAt'])
+        && request.resource.data.hiddenAt == request.time;
+      allow create, delete: if false;
     }
 
     // Your chats with the AI assistant. Only the assistant function starts a chat and writes its

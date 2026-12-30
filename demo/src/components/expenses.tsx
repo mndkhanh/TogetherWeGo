@@ -27,7 +27,9 @@ import {
   Input,
   Loading,
   Panel,
-  ShowOlder,
+  pageCount,
+  Pagination,
+  scrollToTop,
   useAction,
 } from "@/components/ui"
 import { AmountField } from "@/components/amount-field"
@@ -38,8 +40,10 @@ import {
   deleteExpense,
   PAGE_SIZE,
   restoreExpense,
+  SEARCH_LIMIT,
   updateExpense,
   useEvents,
+  useExpenseCount,
   useExpenses,
   usePayments,
   type Expense,
@@ -91,14 +95,25 @@ export function ExpensesTab({
   newSince: Date | null
 }) {
   const user = useUser()
-  const [pages, setPages] = React.useState(1)
-  const expenses = useExpenses(groupId, pages * PAGE_SIZE)
-  const events = useEvents(groupId)
-  const [adding, setAdding] = React.useState(false)
-  const [editing, setEditing] = React.useState<Expense | null>(null)
+  // The page shown, and the furthest page opened: everything up to it stays loaded, so going
+  // back a page doesn't load again.
+  const [page, setPage] = React.useState(1)
+  const [reach, setReach] = React.useState(1)
   const [search, setSearch] = React.useState("")
   const [person, setPerson] = React.useState("")
   const [plan, setPlan] = React.useState("")
+  const query = search.trim().toLowerCase()
+  const filtering = Boolean(query || person || plan)
+  // A page at a time; while filtering, the latest SEARCH_LIMIT, so a search covers more than one
+  // page, and the matches are split into pages.
+  const expenses = useExpenses(groupId, filtering ? SEARCH_LIMIT : reach * PAGE_SIZE)
+  const total = useExpenseCount(groupId, `${expenses.data?.[0]?.id}:${expenses.data?.length}`)
+  const events = useEvents(groupId)
+  const [adding, setAdding] = React.useState(false)
+  const [editing, setEditing] = React.useState<Expense | null>(null)
+  const list = React.useRef<HTMLDivElement>(null)
+  // A new search starts from its first page.
+  React.useEffect(() => setPage(1), [query, person, plan])
   const plans = new Map((events.data ?? []).map((ev) => [ev.id, ev.title]))
   const names = new Map(members.map((m) => [m.uid, m.name]))
   const photos = new Map(members.map((m) => [m.uid, m.photo]))
@@ -162,9 +177,7 @@ export function ExpensesTab({
     if (ok) void remove.run(() => deleteExpense(groupId, e.id, user.uid), dataErrorMessage)
   }
 
-  const query = search.trim().toLowerCase()
-  const filtering = Boolean(query || person || plan)
-  const shown = (expenses.data ?? []).filter(
+  const matches = (expenses.data ?? []).filter(
     (e) =>
       (!query ||
         e.description.toLowerCase().includes(query) ||
@@ -172,6 +185,17 @@ export function ExpensesTab({
       (!person || e.paidBy === person || e.participants.includes(person)) &&
       (!plan || e.eventId === plan),
   )
+  // Unfiltered, the server's count gives the last page; until it's in, what's loaded (and one
+  // more page if there's more).
+  const pages = filtering
+    ? pageCount(matches.length, PAGE_SIZE)
+    : pageCount(total ?? (expenses.data?.length ?? 0) + (expenses.more ? 1 : 0), PAGE_SIZE)
+  const shown = matches.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+  const goTo = (p: number) => {
+    setPage(p)
+    setReach((r) => Math.max(r, p))
+    scrollToTop(list.current)
+  }
   // Added, changed or deleted by someone else since your last visit.
   const isNew = (e: Expense) => {
     if (!newSince) return false
@@ -227,7 +251,11 @@ export function ExpensesTab({
               members={members}
               events={events.data ?? []}
             />
-            {shown.length === 0 ? (
+            <div ref={list} className="scroll-mt-6" />
+            {shown.length === 0 && !filtering && expenses.more ? (
+              // A later page, still on its way.
+              <Loading />
+            ) : shown.length === 0 ? (
               <p className="py-6 text-center text-sm text-muted">Nothing matches.</p>
             ) : (
               <ul className="-my-2 divide-y divide-line">
@@ -381,15 +409,16 @@ export function ExpensesTab({
                 })}
               </ul>
             )}
-            {expenses.more && (
-              <>
-                {filtering && (
-                  <p className="mt-3 text-center text-xs text-muted">
-                    Searching the latest {expenses.data.length}. Show older to look further back.
-                  </p>
-                )}
-                <ShowOlder onClick={() => setPages(pages + 1)} />
-              </>
+            <Pagination
+              page={Math.min(page, pages)}
+              pages={pages}
+              onPage={goTo}
+              label="Expense pages"
+            />
+            {filtering && expenses.more && (
+              <p className="mt-3 text-center text-xs text-muted">
+                Searched the latest {SEARCH_LIMIT} expenses.
+              </p>
             )}
           </>
         )}

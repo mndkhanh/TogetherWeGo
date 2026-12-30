@@ -15,7 +15,7 @@ import {
 import * as React from "react"
 
 import { db } from "@/lib/firebase"
-import { balancesChanged, PAGE_SIZE, type Live } from "@/lib/data"
+import { balancesChanged, PAGE_SIZE, useCount, useKept, type Live } from "@/lib/data"
 
 /**
  * Bank accounts, bank-transfer payments and SePay. Writes go through Cloud Functions
@@ -60,7 +60,11 @@ export interface SepayTransfer {
 
 const toDate = (v: unknown) => (v instanceof Timestamp ? v.toDate() : null)
 
-function useSnapshot<T>(key: string | null, subscribe: (set: (v: Live<T>) => void) => () => void) {
+/** A live single-document read, restarted when `key` changes; nothing while it is null. */
+export function useSnapshot<T>(
+  key: string | null,
+  subscribe: (set: (v: Live<T>) => void) => () => void,
+) {
   const [state, setState] = React.useState<Live<T>>({ data: undefined, error: null })
   const latest = React.useRef(subscribe)
   latest.current = subscribe
@@ -139,15 +143,28 @@ export function useConfirmedSettlements(
   groupId: string,
   max = PAGE_SIZE,
 ): Live<Settlement[]> & { more: boolean } {
-  const live = useSettlementQuery(`settlements:confirmed:${groupId}:${max}`, () =>
-    query(
-      collection(db, "groups", groupId, "settlements"),
-      where("status", "==", "confirmed"),
-      orderBy("confirmedAt", "desc"),
-      limit(max + 1),
+  const live = useKept(
+    `settlements:confirmed:${groupId}`,
+    useSettlementQuery(`settlements:confirmed:${groupId}:${max}`, () =>
+      query(
+        collection(db, "groups", groupId, "settlements"),
+        where("status", "==", "confirmed"),
+        orderBy("confirmedAt", "desc"),
+        limit(max + 1),
+      ),
     ),
   )
   return { ...live, data: live.data?.slice(0, max), more: (live.data?.length ?? 0) > max }
+}
+
+/** How many bank transfers have arrived in the group, for the payment history's page numbers. */
+export function useConfirmedCount(groupId: string, version: unknown): number | undefined {
+  return useCount(
+    `settlements:confirmed-count:${groupId}`,
+    () =>
+      query(collection(db, "groups", groupId, "settlements"), where("status", "==", "confirmed")),
+    version,
+  )
 }
 
 /** One bank transfer, live (to keep showing it after it's confirmed or called off). */

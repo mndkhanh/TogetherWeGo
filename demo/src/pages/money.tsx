@@ -5,9 +5,12 @@ import {
   Minus,
   Pencil,
   Plus,
+  Sparkles,
   Table2,
+  Target,
   Trash2,
   ChartColumn,
+  X,
 } from "lucide-react"
 import * as React from "react"
 import { Link } from "react-router"
@@ -23,17 +26,33 @@ import {
   Field,
   Input,
   Loading,
+  pageCount,
+  Pagination,
   Panel,
+  scrollToTop,
   Select,
   useAction,
 } from "@/components/ui"
+import { useAiAccess } from "@/lib/assistant"
 import { useUser } from "@/lib/auth"
 import { dataErrorMessage, useMyGroups, type Group } from "@/lib/data"
 import {
   addMonths,
+  BUDGET_KEYS,
+  budgetLabel,
+  budgetStatus,
   CATEGORIES,
   CATEGORY_LABELS,
   deleteEntry,
+  hideInsight,
+  MAX_BUDGET,
+  requestInsight,
+  saveBudgets,
+  useBudgets,
+  useInsight,
+  type BudgetKey,
+  type Budgets,
+  type BudgetStatus,
   monthLabel,
   monthOf,
   saveEntry,
@@ -58,17 +77,20 @@ export function MoneyPage() {
   const user = useUser()
   const [month, setMonth] = React.useState(thisMonth)
   const [editing, setEditing] = React.useState<{ kind: EntryKind; entry?: Entry } | null>(null)
+  const [settingBudgets, setSettingBudgets] = React.useState(false)
   const entries = useEntries(user.uid, month)
+  const budgets = useBudgets(user.uid)
   const expenses = useMyGroupExpenses(user.uid, month)
   const groups = useMyGroups(user.uid)
   const nets = useMyNets(user.uid, groups.data?.map((g) => g.id) ?? [])
   const latest = month >= thisMonth()
 
-  const error = entries.error ?? expenses.error ?? groups.error
+  const error = entries.error ?? expenses.error ?? groups.error ?? budgets.error
   const summary =
     entries.data && expenses.data
       ? summarize(month, entries.data, expenses.data, user.uid)
       : undefined
+  const status = summary && budgets.data ? budgetStatus(summary, budgets.data) : []
 
   return (
     <div className="flex flex-col gap-6">
@@ -120,6 +142,10 @@ export function MoneyPage() {
         )}
       </nav>
 
+      {(month === thisMonth() || month === addMonths(thisMonth(), -1)) && (
+        <MonthNote uid={user.uid} />
+      )}
+
       {error ? (
         <ErrorText>{dataErrorMessage(error)}</ErrorText>
       ) : !summary ? (
@@ -129,18 +155,26 @@ export function MoneyPage() {
         // groups beside them. One column (in that order) when there's no room for two.
         <div className="grid grid-cols-1 items-start gap-6 @4xl/main:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
           <div className="flex flex-col gap-6">
-            <Totals summary={summary} />
+            <Totals summary={summary} total={status.find((s) => s.key === "total")} />
             <Entries
+              // A new month starts on its first page.
+              key={month}
               entries={(entries.data ?? []).filter((e) => monthOf(e.occurredOn) === month)}
               onEdit={(entry) => setEditing({ kind: entry.kind, entry })}
             />
           </div>
           <div className="flex flex-col gap-6">
-            <Spending summary={summary} />
+            <Spending summary={summary} status={status} onBudgets={() => setSettingBudgets(true)} />
             <Trend trend={summary.trend} />
             <Groups groups={groups.data ?? []} summary={summary} nets={nets} />
           </div>
         </div>
+      )}
+
+      {settingBudgets && budgets.data && (
+        <Sheet title="Monthly budgets" onClose={() => setSettingBudgets(false)}>
+          <BudgetForm initial={budgets.data} onDone={() => setSettingBudgets(false)} />
+        </Sheet>
       )}
 
       {editing && (
@@ -165,7 +199,7 @@ export function MoneyPage() {
   )
 }
 
-function Totals({ summary }: { summary: FinanceSummary }) {
+function Totals({ summary, total }: { summary: FinanceSummary; total?: BudgetStatus }) {
   const rows = [
     { label: "Money in", amount: summary.income, dot: "bg-money-in" },
     { label: "Money out", amount: summary.totalSpent, dot: "bg-money-out" },
@@ -189,6 +223,11 @@ function Totals({ summary }: { summary: FinanceSummary }) {
             {formatVnd(summary.personalSpent)} yours, {formatVnd(summary.groupShare)} your share in
             groups
           </p>
+        )}
+        {total && (
+          <div className="sm:col-start-2">
+            <BudgetMeter status={total} />
+          </div>
         )}
         <div className="border-t border-line pt-4 sm:col-span-2">
           <dt className="text-sm text-muted">
@@ -325,38 +364,209 @@ function Trend({ trend }: { trend: MonthTotals[] }) {
   )
 }
 
-function Spending({ summary }: { summary: FinanceSummary }) {
+/** Where the month's money went, biggest first, each against its budget if you set one. */
+function Spending({
+  summary,
+  status,
+  onBudgets,
+}: {
+  summary: FinanceSummary
+  status: BudgetStatus[]
+  onBudgets: () => void
+}) {
+  const byKey = new Map(status.map((s) => [s.key as string, s]))
+  // Budgeted categories with nothing spent yet still show, at the end.
+  const rows = [
+    ...summary.spending,
+    ...status
+      .filter((s) => s.key !== "total" && !summary.spending.some((r) => r.category === s.key))
+      .map((s) => ({ category: s.key as string, amount: 0 })),
+  ]
   const top = summary.spending[0]?.amount ?? 1
   return (
-    <Panel title="Where it went">
-      {summary.spending.length === 0 ? (
+    <Panel
+      title="Where it went"
+      action={
+        <Button variant="ghost" size="sm" onClick={onBudgets}>
+          <Target className="size-4" aria-hidden />
+          Budgets
+        </Button>
+      }
+    >
+      {rows.length === 0 ? (
         <Empty>Nothing spent this month.</Empty>
       ) : (
         <ul className="flex flex-col gap-3">
-          {summary.spending.map((row) => (
-            <li key={row.category} className="flex flex-col gap-1 text-sm">
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="font-medium">
-                  {row.category === "groups"
-                    ? "Your share in groups"
-                    : (CATEGORY_LABELS.out[row.category] ?? row.category)}
-                </span>
-                <span className="tabular-nums">{formatVnd(row.amount)}</span>
-              </div>
-              <span className="h-2 overflow-hidden rounded-full bg-canvas ring-1 ring-line">
-                <span
-                  className={cx(
-                    "block h-full rounded-full",
-                    row.category === "groups" ? "bg-marigold" : "bg-money-out",
-                  )}
-                  style={{ width: `${(row.amount / top) * 100}%` }}
-                />
-              </span>
-            </li>
-          ))}
+          {rows.map((row) => {
+            const budget = byKey.get(row.category)
+            return (
+              <li key={row.category} className="flex flex-col gap-1 text-sm">
+                <div className="flex items-baseline justify-between gap-3">
+                  <span className="font-medium">{budgetLabel(row.category)}</span>
+                  <span className="tabular-nums">{formatVnd(row.amount)}</span>
+                </div>
+                {budget ? (
+                  <BudgetMeter status={budget} />
+                ) : (
+                  <span className="h-2 overflow-hidden rounded-full bg-canvas ring-1 ring-line">
+                    <span
+                      className={cx(
+                        "block h-full rounded-full",
+                        row.category === "groups" ? "bg-marigold" : "bg-money-out",
+                      )}
+                      style={{ width: `${(row.amount / top) * 100}%` }}
+                    />
+                  </span>
+                )}
+              </li>
+            )
+          })}
         </ul>
       )}
     </Panel>
+  )
+}
+
+const METER_COLORS: Record<BudgetStatus["state"], string> = {
+  ok: "bg-owed",
+  near: "bg-marigold",
+  over: "bg-owe",
+}
+
+/** How much of a budget is used: a bar that fills to the budget, and words saying the same. */
+function BudgetMeter({ status }: { status: BudgetStatus }) {
+  const percent = Math.round(status.used * 100)
+  return (
+    <div className="flex flex-col gap-1">
+      <span
+        role="meter"
+        aria-label={`${budgetLabel(status.key)} budget used`}
+        aria-valuemin={0}
+        aria-valuemax={status.budget}
+        aria-valuenow={Math.min(status.spent, status.budget)}
+        className="h-2 overflow-hidden rounded-full bg-canvas ring-1 ring-line"
+      >
+        <span
+          className={cx("block h-full rounded-full", METER_COLORS[status.state])}
+          style={{ width: `${Math.min(100, status.used * 100)}%` }}
+        />
+      </span>
+      <span
+        className={cx("text-xs", status.state === "over" ? "font-semibold text-owe" : "text-muted")}
+      >
+        {status.state === "over"
+          ? `Over the ${formatVnd(status.budget)} budget by ${formatVnd(-status.left)}`
+          : `${percent}% of ${formatVnd(status.budget)}, ${formatVnd(status.left)} left`}
+      </span>
+    </div>
+  )
+}
+
+/** Set a monthly limit for any of: all money out, your share in groups, each category. */
+function BudgetForm({ initial, onDone }: { initial: Budgets; onDone: () => void }) {
+  const user = useUser()
+  const { busy, error, run, setError } = useAction()
+  const [values, setValues] = React.useState<Record<BudgetKey, string>>(
+    () =>
+      Object.fromEntries(
+        BUDGET_KEYS.map((k) => [k, initial[k] ? String(initial[k]) : ""]),
+      ) as Record<BudgetKey, string>,
+  )
+  const order: BudgetKey[] = ["total", "groups", ...CATEGORIES.out]
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault()
+    const budgets: Budgets = {}
+    for (const key of BUDGET_KEYS) {
+      const text = values[key].trim()
+      if (!text) continue
+      const amount = parseVnd(text)
+      if (!amount || amount <= 0 || amount > MAX_BUDGET) {
+        return setError(`Check the amount for ${budgetLabel(key)}: a number like 2m or 500k.`)
+      }
+      budgets[key] = amount
+    }
+    void run(async () => {
+      await saveBudgets(user.uid, budgets)
+      onDone()
+    }, dataErrorMessage)
+  }
+
+  return (
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <p className="text-sm text-muted">
+        A limit for each month, like 2000000, 2m or 500k. Leave a box empty for no budget. Group
+        expenses have no category, so they count toward "Your share in groups" and "All money out",
+        not toward food or travel.
+      </p>
+      <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+        {order.map((key) => (
+          <AmountField
+            key={key}
+            label={budgetLabel(key)}
+            value={values[key]}
+            onChange={(v) => setValues((prev) => ({ ...prev, [key]: v }))}
+            quiet
+            className={key === "total" ? "sm:col-span-2" : undefined}
+          />
+        ))}
+      </div>
+      <ErrorText>{error}</ErrorText>
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="ghost" onClick={onDone}>
+          Cancel
+        </Button>
+        <Button type="submit" disabled={busy}>
+          Save budgets
+        </Button>
+      </div>
+    </form>
+  )
+}
+
+// Asked once per page load at most: the note is written once, then read from Firestore.
+const asked = new Set<string>()
+
+/**
+ * The assistant's note on last month, for people with AI access, until they hide it. Written on
+ * the 1st by the functions; if it isn't there (say you got access since), it's asked for here.
+ */
+function MonthNote({ uid }: { uid: string }) {
+  const ai = useAiAccess(uid)
+  const month = addMonths(thisMonth(), -1)
+  const insight = useInsight(uid, month, ai)
+  const hide = useAction()
+
+  React.useEffect(() => {
+    const key = `${uid}:${month}`
+    if (!ai || insight.data !== null || asked.has(key)) return
+    asked.add(key)
+    // Best effort: without it, the page is just as it was.
+    requestInsight().catch(() => undefined)
+  }, [ai, insight.data, uid, month])
+
+  const note = insight.data
+  if (!ai || !note?.text || note.hidden) return null
+  return (
+    <section className="flex items-start gap-3 rounded-2xl bg-marigold-soft/60 p-4 ring-1 ring-marigold/50">
+      <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-surface ring-1 ring-marigold/60">
+        <Sparkles className="size-4" aria-hidden />
+      </span>
+      <div className="min-w-0 flex-1">
+        <h2 className="text-sm font-bold">Your {monthLabel(month)}</h2>
+        <p className="mt-0.5 text-sm text-pretty">{note.text}</p>
+        <ErrorText>{hide.error}</ErrorText>
+      </div>
+      <button
+        type="button"
+        aria-label="Hide this note"
+        disabled={hide.busy}
+        onClick={() => void hide.run(() => hideInsight(uid, month), dataErrorMessage)}
+        className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-ink"
+      >
+        <X className="size-4" aria-hidden />
+      </button>
+    </section>
   )
 }
 
@@ -428,10 +638,19 @@ function Groups({
   )
 }
 
+/** Entries a page in "Your own entries". */
+const ENTRIES_PAGE = 15
+
 function Entries({ entries, onEdit }: { entries: Entry[]; onEdit: (entry: Entry) => void }) {
   const user = useUser()
   const { confirm, dialog } = useConfirm()
   const { error, run } = useAction()
+  const [page, setPage] = React.useState(1)
+  const top = React.useRef<HTMLDivElement>(null)
+  // A month's entries are all loaded already (for the totals): the pages only split the list.
+  const pages = pageCount(entries.length, ENTRIES_PAGE)
+  const current = Math.min(page, pages)
+  const shown = entries.slice((current - 1) * ENTRIES_PAGE, current * ENTRIES_PAGE)
 
   const remove = async (entry: Entry) => {
     const ok = await confirm({
@@ -443,13 +662,23 @@ function Entries({ entries, onEdit }: { entries: Entry[]; onEdit: (entry: Entry)
   }
 
   return (
-    <Panel title="Your own entries">
+    <Panel
+      title="Your own entries"
+      action={
+        entries.length > 0 && (
+          <span className="text-xs text-muted tabular-nums">
+            {entries.length === 1 ? "1 entry" : `${entries.length} entries`}
+          </span>
+        )
+      }
+    >
+      <div ref={top} className="scroll-mt-6" />
       <ErrorText>{error}</ErrorText>
       {entries.length === 0 ? (
         <Empty>No entries this month. Add your pay, rent, a coffee…</Empty>
       ) : (
         <ul className="-my-1 divide-y divide-line">
-          {entries.map((entry) => (
+          {shown.map((entry) => (
             <li key={entry.id} className="flex items-center gap-3 py-2.5">
               <span
                 className={cx(
@@ -498,6 +727,15 @@ function Entries({ entries, onEdit }: { entries: Entry[]; onEdit: (entry: Entry)
           ))}
         </ul>
       )}
+      <Pagination
+        page={current}
+        pages={pages}
+        label="Entry pages"
+        onPage={(p) => {
+          setPage(p)
+          scrollToTop(top.current)
+        }}
+      />
       {dialog}
     </Panel>
   )

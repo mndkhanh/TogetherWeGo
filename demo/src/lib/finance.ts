@@ -9,16 +9,20 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  updateDoc,
   where,
 } from "firebase/firestore"
 import * as React from "react"
 
 import { db } from "@/lib/firebase"
 import { useLive, type Live } from "@/lib/data"
+import { callFunction, useSnapshot } from "@/lib/payments"
 import {
   addMonths,
+  BUDGET_KEYS,
   monthRange,
   TREND_MONTHS,
+  type Budgets,
   type Entry,
   type EntryKind,
   type GroupExpense,
@@ -147,4 +151,78 @@ export async function saveEntry(uid: string, input: EntryInput, id?: string) {
 
 export function deleteEntry(uid: string, id: string) {
   return deleteDoc(doc(entries(uid), id))
+}
+
+// ---------- Budgets ----------
+
+const budgetsDoc = (uid: string) => doc(db, "users", uid, "budgets", "monthly")
+
+/** Your monthly budgets (users/{uid}/budgets/monthly); {} when you've set none. */
+export function useBudgets(uid: string): Live<Budgets> {
+  return useSnapshot(`budgets:${uid}`, (set) =>
+    onSnapshot(
+      budgetsDoc(uid),
+      (snap) => {
+        const d = snap.data() ?? {}
+        const budgets: Budgets = {}
+        for (const key of BUDGET_KEYS) {
+          if (typeof d[key] === "number" && d[key] > 0) budgets[key] = d[key]
+        }
+        set({ data: budgets, error: null })
+      },
+      (error) => set({ data: undefined, error }),
+    ),
+  )
+}
+
+/** Replaces all your budgets: keys left out have none. */
+export function saveBudgets(uid: string, budgets: Budgets) {
+  const fields = Object.fromEntries(
+    BUDGET_KEYS.flatMap((k) => (budgets[k] ? [[k, budgets[k]]] : [])),
+  )
+  return setDoc(budgetsDoc(uid), { ...fields, updatedAt: serverTimestamp() })
+}
+
+// ---------- The assistant's note on a month ----------
+
+export interface Insight {
+  month: Month
+  /** Null when there was too little that month to say anything. */
+  text: string | null
+  hidden: boolean
+}
+
+/** The note on `month` (users/{uid}/insights/{month}); null while there's none. Not read while `enabled` is false. */
+export function useInsight(uid: string, month: Month, enabled = true): Live<Insight | null> {
+  return useSnapshot(enabled ? `insight:${uid}:${month}` : null, (set) =>
+    onSnapshot(
+      doc(db, "users", uid, "insights", month),
+      (snap) => {
+        const d = snap.data()
+        set({
+          data: d
+            ? {
+                month,
+                text: typeof d.text === "string" ? d.text : null,
+                hidden: Boolean(d.hiddenAt),
+              }
+            : null,
+          error: null,
+        })
+      },
+      (error) => set({ data: undefined, error }),
+    ),
+  )
+}
+
+/**
+ * Asks for last month's note if it hasn't been written yet (the functions write it on the 1st;
+ * this covers anyone who got AI access since). The note then arrives through useInsight.
+ */
+export function requestInsight() {
+  return callFunction<void, { month: Month }>("monthInsight", undefined, { timeout: 70_000 })
+}
+
+export function hideInsight(uid: string, month: Month) {
+  return updateDoc(doc(db, "users", uid, "insights", month), { hiddenAt: serverTimestamp() })
 }

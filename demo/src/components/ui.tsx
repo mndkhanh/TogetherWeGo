@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from "lucide-react"
 import * as React from "react"
 
 import { StoolMark } from "@/components/stool"
@@ -109,15 +110,89 @@ export function Empty({ children }: { children: React.ReactNode }) {
   )
 }
 
-/** Loads the next page of a long list. */
-export function ShowOlder({ onClick }: { onClick: () => void }) {
+/**
+ * Page numbers under a long list: previous, the pages around this one (with the first and last,
+ * and … for gaps), next. `pages` is how many there are; when the total isn't known, pass the
+ * pages known so far, plus one if there's more.
+ */
+export function Pagination({
+  page,
+  pages,
+  onPage,
+  label = "Pages",
+}: {
+  page: number
+  pages: number
+  onPage: (page: number) => void
+  label?: string
+}) {
+  if (pages <= 1) return null
+  const around = new Set([1, pages, page - 1, page, page + 1].filter((p) => p >= 1 && p <= pages))
+  const shown = [...around].sort((a, b) => a - b)
+  const cell =
+    "inline-flex h-8 min-w-8 items-center justify-center rounded-lg px-2 text-sm font-semibold tabular-nums transition-colors"
   return (
-    <div className="mt-3 flex justify-center">
-      <Button variant="ghost" size="sm" onClick={onClick}>
-        Show older
-      </Button>
-    </div>
+    <nav aria-label={label} className="mt-4 flex items-center justify-center gap-1">
+      <button
+        type="button"
+        aria-label="Previous page"
+        disabled={page <= 1}
+        onClick={() => onPage(page - 1)}
+        className={cx(
+          cell,
+          "text-muted hover:bg-brand-soft hover:text-ink disabled:opacity-40 disabled:hover:bg-transparent",
+        )}
+      >
+        <ChevronLeft className="size-4" aria-hidden />
+      </button>
+      {shown.map((p, i) => (
+        <React.Fragment key={p}>
+          {i > 0 && p - shown[i - 1]! > 1 && (
+            <span className="px-1 text-sm text-muted" aria-hidden>
+              …
+            </span>
+          )}
+          <button
+            type="button"
+            aria-label={`Page ${p}`}
+            aria-current={p === page ? "page" : undefined}
+            onClick={() => onPage(p)}
+            className={cx(
+              cell,
+              p === page ? "bg-brand text-white" : "text-ink hover:bg-brand-soft",
+            )}
+          >
+            {p}
+          </button>
+        </React.Fragment>
+      ))}
+      <button
+        type="button"
+        aria-label="Next page"
+        disabled={page >= pages}
+        onClick={() => onPage(page + 1)}
+        className={cx(
+          cell,
+          "text-muted hover:bg-brand-soft hover:text-ink disabled:opacity-40 disabled:hover:bg-transparent",
+        )}
+      >
+        <ChevronRight className="size-4" aria-hidden />
+      </button>
+    </nav>
   )
+}
+
+/** The page count for `total` items, `size` a page (at least 1). */
+export const pageCount = (total: number, size: number) => Math.max(1, Math.ceil(total / size))
+
+/**
+ * Brings a list's top into view after its page changes, so the new page is read from the start.
+ * Give it the list's element.
+ */
+export function scrollToTop(element: HTMLElement | null) {
+  if (!element || element.getBoundingClientRect().top >= 0) return
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+  element.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" })
 }
 
 export function Loading() {

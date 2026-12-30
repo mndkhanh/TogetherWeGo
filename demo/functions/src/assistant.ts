@@ -46,18 +46,19 @@ import {
 } from "../../src/shared/chat.js"
 import {
   addMonths,
+  budgetLabel,
+  budgetStatus,
   CATEGORIES,
   CATEGORY_LABELS,
   monthRange,
   summarize,
   TREND_MONTHS,
-  type Entry,
-  type GroupExpense,
 } from "../../src/shared/finance.js"
+import { loadBudgets, loadMoney } from "./money-data.js"
 import { expenseShares, simplifyDebts } from "../../src/shared/money.js"
 
 export const openaiKey = defineSecret("OPENAI_API_KEY")
-const openaiModel = defineString("OPENAI_MODEL", { default: "gpt-5.4-mini" })
+export const openaiModel = defineString("OPENAI_MODEL", { default: "gpt-5.4-mini" })
 // Another Responses-compatible endpoint, or a local stand-in for trying the assistant offline.
 const openaiBaseUrl = defineString("OPENAI_BASE_URL", { default: "https://api.openai.com/v1" })
 
@@ -225,37 +226,10 @@ function makeTools(uid: string, groups: GroupInfo[], drafts: Draft[], photos: nu
         args.month && /^\d{4}-\d{2}$/.test(args.month) ? args.month : todayInVietnam().slice(0, 7)
       const from = monthRange(addMonths(month, 1 - TREND_MONTHS)).from
       const to = monthRange(month).to
-      const [entries, shared] = await Promise.all([
-        db
-          .collection(`users/${uid}/entries`)
-          .where("occurredOn", ">=", from)
-          .where("occurredOn", "<=", to)
-          .get(),
-        db
-          .collectionGroup("expenses")
-          .where("participants", "array-contains", uid)
-          .where("spentOn", ">=", from)
-          .where("spentOn", "<=", to)
-          .get(),
+      const [{ entries: mine, groupExpenses }, budgets] = await Promise.all([
+        loadMoney(uid, from, to),
+        loadBudgets(uid),
       ])
-      const mine: Entry[] = entries.docs.map((d) => ({
-        id: d.id,
-        ...(d.data() as Omit<Entry, "id">),
-      }))
-      const groupExpenses: GroupExpense[] = shared.docs
-        .filter((d) => !d.get("deletedAt"))
-        .map((d) => {
-          const e = d.data()
-          return {
-            groupId: d.ref.parent.parent?.id ?? "",
-            amount: e.amount,
-            paidBy: e.paidBy,
-            participants: e.participants,
-            weights: e.weights ?? null,
-            spentOn: e.spentOn,
-            deleted: false,
-          } as GroupExpense
-        })
       const s = summarize(month, mine, groupExpenses, uid)
       const label = (category: string) =>
         category === "groups"
@@ -273,6 +247,14 @@ function makeTools(uid: string, groups: GroupInfo[], drafts: Draft[], photos: nu
           month: t.month,
           money_in: t.moneyIn,
           money_out: t.moneyOut,
+        })),
+        budgets: budgetStatus(s, budgets).map((b) => ({
+          for: budgetLabel(b.key),
+          budget: b.budget,
+          spent: b.spent,
+          left: b.left,
+          state:
+            b.state === "over" ? "over budget" : b.state === "near" ? "nearly used up" : "fine",
         })),
         share_by_group: [...s.shareByGroup].map(([id, amount]) => ({
           group: groups.find((g) => g.id === id)?.name ?? "a group you left",
@@ -351,7 +333,7 @@ const TOOL_DEFINITIONS = [
     type: "function",
     name: "get_my_money",
     description:
-      "Their private My money for a month: money in, money out (their own plus their share of group expenses), left over, categories, the last six months, share by group, and that month's entries.",
+      "Their private My money for a month: money in, money out (their own plus their share of group expenses), left over, categories, their monthly budgets and how much of each is used, the last six months, share by group, and that month's entries.",
     strict: true,
     parameters: {
       type: "object",
@@ -446,7 +428,7 @@ interface OutputItem {
   content?: { type?: string; text?: string }[]
 }
 
-function outputText(output: OutputItem[]): string {
+export function outputText(output: OutputItem[]): string {
   return output
     .filter((item) => item.type === "message")
     .flatMap((item) => item.content ?? [])
@@ -464,7 +446,7 @@ function safeJson(value: string | undefined): unknown {
   }
 }
 
-async function ask(key: string, request: Record<string, unknown>) {
+export async function ask(key: string, request: Record<string, unknown>) {
   const response = await fetch(`${openaiBaseUrl.value().replace(/\/+$/, "")}/responses`, {
     method: "POST",
     headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
@@ -483,7 +465,7 @@ async function ask(key: string, request: Record<string, unknown>) {
 }
 
 /** Counts this question against today's allowance, or refuses when there's no access or none left. */
-async function useAllowance(uid: string) {
+export async function useAllowance(uid: string) {
   const db = getFirestore()
   const ref = db.doc(`aiAccess/${uid}`)
   const today = todayInVietnam()

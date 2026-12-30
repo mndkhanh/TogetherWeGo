@@ -7,6 +7,7 @@ import {
   deleteDoc,
   deleteField,
   doc,
+  getCountFromServer,
   getDoc,
   getDocs,
   limit,
@@ -29,8 +30,23 @@ import { db } from "@/lib/firebase"
 import type { SplitKind } from "@/lib/money"
 import { deleteExpensePhotos, uploadExpensePhotos } from "@/lib/photos"
 
-/** Long lists load this many at a time, newest first, with "Show older" for more. */
+/** Long lists show this many a page, newest first, with page numbers below. */
 export const PAGE_SIZE = 30
+/** A search or filter over a long list looks through this many of the latest. */
+export const SEARCH_LIMIT = 300
+
+/**
+ * While a list loads more rows (another page), keeps showing the rows it had, so the page doesn't
+ * blink to "Loading". `family` names the list: a different list starts empty as usual.
+ */
+export function useKept<T>(family: string, live: Live<T>): Live<T> {
+  const last = React.useRef<{ family: string; data: T } | null>(null)
+  if (live.data !== undefined) last.current = { family, data: live.data }
+  else if (!live.error && last.current?.family === family) {
+    return { data: last.current.data, error: null }
+  }
+  return live
+}
 
 export interface Group {
   id: string
@@ -132,6 +148,33 @@ function toDate(value: unknown): Date | null {
 }
 
 /** Subscribes while mounted; `key` says when the query actually changed. */
+/**
+ * How many documents a query matches, counted by the server (a count costs one read per 1,000),
+ * for the page numbers under a long list. Counted again whenever `version` changes, e.g. when the
+ * first page changes because something was added. Undefined until counted, or if counting fails.
+ */
+export function useCount(
+  key: string | null,
+  source: () => Query<DocumentData>,
+  version: unknown,
+): number | undefined {
+  const [count, setCount] = React.useState<{ key: string; n: number }>()
+  const latest = React.useRef(source)
+  latest.current = source
+  React.useEffect(() => {
+    if (!key) return
+    let cancelled = false
+    getCountFromServer(latest.current()).then(
+      (snap) => !cancelled && setCount({ key, n: snap.data().count }),
+      () => undefined,
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [key, version])
+  return count?.key === key ? count.n : undefined
+}
+
 export function useLive<T>(
   key: string,
   source: () => Query<DocumentData> | DocumentReference<DocumentData>,
@@ -409,13 +452,26 @@ export function toExpense(id: string, d: DocumentData): Expense {
 
 /** The group's latest `max` expenses by date. `more` says whether older ones exist. */
 export function useExpenses(groupId: string, max = PAGE_SIZE): Live<Expense[]> & { more: boolean } {
-  const live = useLive(
-    `expenses:${groupId}:${max}`,
-    // One extra, to know whether there's more without showing it.
-    () => query(sub(groupId, "expenses"), orderBy("spentOn", "desc"), limit(max + 1)),
-    toExpense,
+  const live = useKept(
+    `expenses:${groupId}`,
+    useLive(
+      `expenses:${groupId}:${max}`,
+      // One extra, to know whether there's more without showing it.
+      () => query(sub(groupId, "expenses"), orderBy("spentOn", "desc"), limit(max + 1)),
+      toExpense,
+    ),
   )
   return { ...live, data: live.data?.slice(0, max), more: (live.data?.length ?? 0) > max }
+}
+
+/** How many expenses the group has, deleted ones included (they're listed too). */
+export function useExpenseCount(groupId: string, version: unknown): number | undefined {
+  return useCount(`expense-count:${groupId}`, () => query(sub(groupId, "expenses")), version)
+}
+
+/** How many payments the group has recorded (cash and the like, not bank transfers). */
+export function usePaymentCount(groupId: string, version: unknown): number | undefined {
+  return useCount(`payment-count:${groupId}`, () => query(sub(groupId, "payments")), version)
 }
 
 /**
@@ -533,10 +589,13 @@ export function toPayment(id: string, d: DocumentData): Payment {
 
 /** The latest `max` recorded payments. */
 export function usePayments(groupId: string, max = PAGE_SIZE): Live<Payment[]> & { more: boolean } {
-  const live = useLive(
-    `payments:${groupId}:${max}`,
-    () => query(sub(groupId, "payments"), orderBy("createdAt", "desc"), limit(max + 1)),
-    toPayment,
+  const live = useKept(
+    `payments:${groupId}`,
+    useLive(
+      `payments:${groupId}:${max}`,
+      () => query(sub(groupId, "payments"), orderBy("createdAt", "desc"), limit(max + 1)),
+      toPayment,
+    ),
   )
   return { ...live, data: live.data?.slice(0, max), more: (live.data?.length ?? 0) > max }
 }
