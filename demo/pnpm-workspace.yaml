@@ -1,3 +1,11 @@
 overrides:
   # Firestore SDK pulls an older grpc-js (Node only, not in the browser bundle): GHSA-f596-whhp-79r4.
   "@grpc/grpc-js": ">=1.13.6"
+
+# Install scripts we don't need, skipped on purpose (pnpm refuses to install in CI until each is
+# decided): @firebase/util's sets up optional auto-config, protobufjs's only checks versions, and
+# re2 is an optional native speed-up for firebase-tools, which works without it.
+allowBuilds:
+  "@firebase/util": false
+  protobufjs: false
+  re2: false
