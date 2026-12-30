@@ -87,7 +87,7 @@ export function BalancesTab({ groupId, members }: { groupId: string; members: Me
   }
 
   return (
-    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+    <div className="grid grid-cols-1 items-start gap-6 @3xl/main:grid-cols-2">
       <div className="flex flex-col gap-6">
         <div
           className={cx(

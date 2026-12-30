@@ -160,7 +160,7 @@ function Shell() {
       )}
       {!wide && menuOpen && <Drawer onClose={() => setMenuOpen(false)}>{sidebar(true)}</Drawer>}
 
-      <main className="mx-auto max-w-3xl min-w-0 flex-1 px-4 py-6 sm:px-6 lg:max-w-5xl lg:px-8 lg:py-8 xl:max-w-6xl">
+      <main className="@container/main mx-auto max-w-3xl min-w-0 flex-1 px-4 py-6 sm:px-6 lg:max-w-5xl lg:px-8 lg:py-8 xl:max-w-6xl">
         <React.Suspense fallback={<Loading />}>
           {!me.ready ? (
             <Loading />

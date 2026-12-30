@@ -56,7 +56,7 @@ import {
   type SplitKind,
 } from "@/lib/money"
 import { useConfirmedSettlements, usePendingSettlements } from "@/lib/payments"
-import { expensePhotoUrl, MAX_PHOTOS, PhotoError } from "@/lib/photos"
+import { expensePhotoUrl, expenseThumbUrl, MAX_PHOTOS, PhotoError } from "@/lib/photos"
 
 function shortDate(d: Date): string {
   return d.toLocaleDateString(undefined, { day: "numeric", month: "short" })
@@ -192,9 +192,9 @@ export function ExpensesTab({
   )
 
   return (
-    <div className="grid grid-cols-1 items-start gap-6 pb-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)] lg:pb-0">
+    <div className="grid grid-cols-1 items-start gap-6 @4xl/main:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
       {dialog}
-      <div className="hidden lg:sticky lg:top-6 lg:block">
+      <div className="hidden @4xl/main:sticky @4xl/main:top-6 @4xl/main:block">
         <Panel title="Add an expense">{form()}</Panel>
       </div>
 
@@ -294,32 +294,50 @@ export function ExpensesTab({
                         photo={photos.get(e.paidBy)}
                       />
                       <div className="min-w-0 flex-1">
-                        <p className="flex items-center gap-2">
-                          <span className="line-clamp-2 min-w-0 font-semibold break-words">
-                            {e.description}
-                          </span>
-                          {isNew(e) && <NewBadge />}
-                        </p>
-                        <p className="text-xs text-muted">
-                          {payer} paid ·{" "}
-                          {e.split !== "equal"
-                            ? `${e.participants.length} people`
-                            : e.participants.length === 1
-                              ? "not split"
-                              : `split ${e.participants.length} ways`}{" "}
-                          ·{" "}
-                          {new Date(`${e.spentOn}T00:00`).toLocaleDateString(undefined, {
-                            day: "numeric",
-                            month: "short",
-                          })}
-                        </p>
-                        {(addedBy || e.editedAt) && (
-                          <p className="text-xs text-muted">
-                            {addedBy && <>Added by {addedBy}</>}
-                            {addedBy && e.editedAt && " · "}
-                            {e.editedAt && "Edited"}
-                          </p>
-                        )}
+                        {/* What and who on the left, the amounts on the right; plan, split,
+                            reference and photos below use the whole width. */}
+                        <div className="flex items-start gap-3">
+                          <div className="min-w-0 flex-1">
+                            <p className="flex items-center gap-2">
+                              <span className="line-clamp-2 min-w-0 font-semibold break-words">
+                                {e.description}
+                              </span>
+                              {isNew(e) && <NewBadge />}
+                            </p>
+                            <p className="text-xs text-muted">
+                              {payer} paid ·{" "}
+                              {e.split !== "equal"
+                                ? `${e.participants.length} people`
+                                : e.participants.length === 1
+                                  ? "not split"
+                                  : `split ${e.participants.length} ways`}{" "}
+                              ·{" "}
+                              {new Date(`${e.spentOn}T00:00`).toLocaleDateString(undefined, {
+                                day: "numeric",
+                                month: "short",
+                              })}
+                            </p>
+                            {(addedBy || e.editedAt) && (
+                              <p className="text-xs text-muted">
+                                {addedBy && <>Added by {addedBy}</>}
+                                {addedBy && e.editedAt && " · "}
+                                {e.editedAt && "Edited"}
+                              </p>
+                            )}
+                          </div>
+                          <div className="shrink-0 text-right">
+                            <p className="font-bold whitespace-nowrap tabular-nums">
+                              {formatVnd(e.amount)}
+                            </p>
+                            {myShare > 0 && (
+                              <p className="text-xs whitespace-nowrap text-muted tabular-nums">
+                                <span className="hidden sm:inline">your share </span>
+                                <span className="sm:hidden">yours </span>
+                                {formatVnd(myShare)}
+                              </p>
+                            )}
+                          </div>
+                        </div>
                         {e.eventId && (
                           <p className="mt-1 flex items-center gap-1 text-xs text-muted">
                             <CalendarDays className="size-3.5 shrink-0" aria-hidden />
@@ -332,21 +350,10 @@ export function ExpensesTab({
                         {e.reference && <Reference text={e.reference} />}
                         {e.photos.length > 0 && <ExpensePhotos groupId={groupId} expense={e} />}
                       </div>
-                      {/* Narrow on phones, so "your share" wraps under the amount and the
-                          description keeps room to be read. */}
-                      <div className="max-w-36 shrink-0 text-right sm:max-w-none">
-                        <p className="font-bold whitespace-nowrap tabular-nums">
-                          {formatVnd(e.amount)}
-                        </p>
-                        {myShare > 0 && (
-                          <p className="text-xs text-muted tabular-nums">
-                            your share{" "}
-                            <span className="whitespace-nowrap">{formatVnd(myShare)}</span>
-                          </p>
-                        )}
-                      </div>
+                      {/* The same width with or without buttons, so amounts line up. */}
+                      {!mayChange && <div aria-hidden className="w-8 shrink-0 sm:w-[4.5rem]" />}
                       {mayChange && (
-                        <div className="-mr-1 flex flex-col gap-1 sm:flex-row">
+                        <div className="-mr-1 flex shrink-0 flex-col gap-1 sm:flex-row">
                           <Button
                             variant="ghost"
                             size="sm"
@@ -388,15 +395,18 @@ export function ExpensesTab({
         )}
       </Panel>
 
-      {/* Phones: the form opens from a button that stays in reach. */}
-      <button
-        type="button"
-        onClick={() => setAdding(true)}
-        className="fixed right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 inline-flex h-12 items-center gap-2 rounded-full bg-brand px-5 text-sm font-bold text-white shadow-lg hover:bg-brand-dark lg:hidden"
-      >
-        <Plus className="size-5" aria-hidden />
-        Add expense
-      </button>
+      {/* One column (phones, or beside the docked assistant): the form opens from a button
+          that stays in reach at the bottom of the page's own column, never under the assistant. */}
+      <div className="pointer-events-none sticky bottom-[max(1rem,env(safe-area-inset-bottom))] z-20 -mt-2 flex justify-end @4xl/main:hidden">
+        <button
+          type="button"
+          onClick={() => setAdding(true)}
+          className="pointer-events-auto inline-flex h-12 items-center gap-2 rounded-full bg-brand px-5 text-sm font-bold text-white shadow-lg hover:bg-brand-dark"
+        >
+          <Plus className="size-5" aria-hidden />
+          Add expense
+        </button>
+      </div>
       {adding && (
         <Sheet title="Add an expense" onClose={() => setAdding(false)}>
           {form(() => setAdding(false))}
@@ -434,8 +444,8 @@ function HistoryFilters({
   const select =
     "h-9 min-w-0 rounded-lg bg-surface px-2 text-sm ring-1 ring-line focus:ring-2 focus:ring-brand focus:outline-none"
   return (
-    <div className="mb-4 flex flex-wrap gap-2">
-      <label className="relative min-w-40 flex-1">
+    <div className="mb-4 grid grid-cols-2 gap-2">
+      <label className="relative col-span-2">
         <span className="sr-only">Search expenses</span>
         <Search
           className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted"
@@ -453,7 +463,7 @@ function HistoryFilters({
         aria-label="Person"
         value={person}
         onChange={(e) => onPerson(e.target.value)}
-        className={select}
+        className={cx(select, events.length === 0 && "col-span-2")}
       >
         <option value="">Everyone</option>
         {members.map((m) => (
@@ -1227,14 +1237,22 @@ function Reference({ text }: { text: string }) {
   )
 }
 
-/** Thumbnails of an expense's photos; each opens full size in a new tab. */
+/** Thumbnails of an expense's photos; each opens at full resolution in a new tab. */
 function ExpensePhotos({ groupId, expense }: { groupId: string; expense: Expense }) {
-  const [urls, setUrls] = React.useState<(string | null)[] | null>(null)
+  const [urls, setUrls] = React.useState<({ thumb: string; full: string } | null)[] | null>(null)
 
   React.useEffect(() => {
     let cancelled = false
     void Promise.all(
-      expense.photos.map((name) => expensePhotoUrl(groupId, expense.id, name).catch(() => null)),
+      expense.photos.map((name) =>
+        Promise.all([
+          expenseThumbUrl(groupId, expense.id, name),
+          expensePhotoUrl(groupId, expense.id, name),
+        ]).then(
+          ([thumb, full]) => ({ thumb, full }),
+          () => null,
+        ),
+      ),
     ).then((found) => !cancelled && setUrls(found))
     return () => {
       cancelled = true
@@ -1248,9 +1266,9 @@ function ExpensePhotos({ groupId, expense }: { groupId: string; expense: Expense
         return (
           <li key={name}>
             {url ? (
-              <a href={url} target="_blank" rel="noopener noreferrer">
+              <a href={url.full} target="_blank" rel="noopener noreferrer">
                 <img
-                  src={url}
+                  src={url.thumb}
                   alt={`Photo ${i + 1} of ${expense.description}`}
                   loading="lazy"
                   className="size-12 rounded-md object-cover ring-1 ring-line hover:ring-brand"

@@ -39,7 +39,7 @@ export function GroupsPage() {
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-extrabold tracking-tight">Your groups</h1>
 
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="grid grid-cols-1 items-start gap-6 @3xl/main:grid-cols-[minmax(0,1fr)_22rem]">
         <Panel>
           {groups.error ? (
             <ErrorText>{dataErrorMessage(groups.error)}</ErrorText>
@@ -64,7 +64,7 @@ export function GroupsPage() {
 
         <div className="flex flex-col gap-6">
           <Panel title="Start a group">
-            <form onSubmit={create} className="flex flex-col gap-3 sm:flex-row lg:flex-col">
+            <form onSubmit={create} className="flex flex-col gap-3 sm:flex-row @3xl/main:flex-col">
               <Input
                 aria-label="Group name"
                 placeholder="Đà Lạt trip, flatmates, Friday futsal…"

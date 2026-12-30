@@ -77,7 +77,7 @@ export function ActivityPage() {
   const myShare = shown.reduce((sum, g) => sum + (byGroup[g.id]?.spent ?? 0), 0)
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex max-w-4xl flex-col gap-6">
       {groups.data.map((g) => (
         <GroupInfoFeed key={g.id} groupId={g.id} onInfo={report} />
       ))}
