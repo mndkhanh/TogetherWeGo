@@ -50,8 +50,8 @@ export function EventsTab({ groupId }: { groupId: string }) {
   const past = events.data.filter((e) => e.startsAt.getTime() < now - 3 * 3600_000).reverse()
 
   return (
-    <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-      <div className="lg:sticky lg:top-6">
+    <div className="grid grid-cols-1 items-start gap-6 @4xl/main:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+      <div className="@4xl/main:sticky @4xl/main:top-6">
         <AddEvent groupId={groupId} />
       </div>
       <div className="flex flex-col gap-6">

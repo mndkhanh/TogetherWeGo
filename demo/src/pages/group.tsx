@@ -306,15 +306,23 @@ function MemberRow({ group, members }: { group: Group; members: Member[] }) {
         className="flex w-fit items-center rounded-full p-0.5 hover:bg-brand-soft"
       >
         {shown.map((m, i) => (
-          <span key={m.uid} className={cx("rounded-full ring-2 ring-canvas", i > 0 && "-ml-2")}>
+          // Earlier faces sit on top, so each is cut on its right only and none loses its initials.
+          <span
+            key={m.uid}
+            className={cx("relative rounded-full ring-2 ring-canvas", i > 0 && "-ml-1.5")}
+            style={{ zIndex: shown.length - i }}
+          >
             <Avatar name={m.name} uid={m.uid} photo={m.photo} size="sm" />
           </span>
         ))}
         {extra > 0 && (
-          <span className="-ml-2 inline-flex size-7 items-center justify-center rounded-full bg-brand-soft text-[0.65rem] font-bold text-ink ring-2 ring-canvas">
+          <span className="-ml-1.5 inline-flex size-7 items-center justify-center rounded-full bg-brand-soft text-[0.65rem] font-bold text-ink ring-2 ring-canvas">
             +{extra}
           </span>
         )}
+        <span className="mr-2 ml-2 text-xs font-medium text-muted" aria-hidden>
+          {members.length} member{members.length === 1 ? "" : "s"}
+        </span>
       </button>
 
       {open && (

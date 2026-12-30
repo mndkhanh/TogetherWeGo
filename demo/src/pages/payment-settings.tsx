@@ -50,7 +50,7 @@ export function PaymentSettingsPage() {
         <div
           className={cx(
             "grid grid-cols-1 items-start gap-6",
-            account.data?.sepay ? "lg:grid-cols-2" : "max-w-3xl",
+            account.data?.sepay ? "@4xl/main:grid-cols-2" : "max-w-3xl",
           )}
         >
           <div className="flex flex-col gap-6">

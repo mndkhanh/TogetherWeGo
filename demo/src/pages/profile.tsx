@@ -159,7 +159,7 @@ function ProfileForm({
   }
 
   return (
-    <div className="flex max-w-xl flex-col gap-6">
+    <div className="flex max-w-3xl flex-col gap-6">
       <div>
         {setup && <p className="text-sm font-semibold text-brand">Step 1 of 2</p>}
         <h1 className="text-2xl font-extrabold tracking-tight">

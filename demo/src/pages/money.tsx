@@ -125,18 +125,20 @@ export function MoneyPage() {
       ) : !summary ? (
         <Loading />
       ) : (
-        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        // The month's totals and your entries on the left; where it went, the trend and your
+        // groups beside them. One column (in that order) when there's no room for two.
+        <div className="grid grid-cols-1 items-start gap-6 @4xl/main:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)]">
           <div className="flex flex-col gap-6">
             <Totals summary={summary} />
-            <Trend trend={summary.trend} />
-          </div>
-          <div className="flex flex-col gap-6">
-            <Spending summary={summary} />
-            <Groups groups={groups.data ?? []} summary={summary} nets={nets} />
             <Entries
               entries={(entries.data ?? []).filter((e) => monthOf(e.occurredOn) === month)}
               onEdit={(entry) => setEditing({ kind: entry.kind, entry })}
             />
+          </div>
+          <div className="flex flex-col gap-6">
+            <Spending summary={summary} />
+            <Trend trend={summary.trend} />
+            <Groups groups={groups.data ?? []} summary={summary} nets={nets} />
           </div>
         </div>
       )}
@@ -460,12 +462,14 @@ function Entries({ entries, onEdit }: { entries: Entry[]; onEdit: (entry: Entry)
                 <span className="line-clamp-2 text-sm font-semibold break-words">
                   {entry.note ?? CATEGORY_LABELS[entry.kind][entry.category]}
                 </span>
-                <span className="text-xs text-muted">
+                <span className="block text-xs text-muted">
                   {entry.note ? `${CATEGORY_LABELS[entry.kind][entry.category]}, ` : ""}
-                  {new Date(`${entry.occurredOn}T00:00`).toLocaleDateString("en-GB", {
-                    day: "numeric",
-                    month: "short",
-                  })}
+                  <span className="whitespace-nowrap">
+                    {new Date(`${entry.occurredOn}T00:00`).toLocaleDateString("en-GB", {
+                      day: "numeric",
+                      month: "short",
+                    })}
+                  </span>
                 </span>
               </span>
               <span className="shrink-0 text-sm font-semibold tabular-nums">
